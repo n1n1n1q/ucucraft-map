@@ -1,18 +1,10 @@
 # The Sundered Sea
 
-For **Minecraft Java 26.3 with vanilla caves and survival world generation**, use
-the new [generation mod](mod/README.md). The compiled prototype is
-`dist/sundered-sea-26.3-0.3.0.jar`. It adds terrain patterns, thermal erosion and
-catchment-based valleys inspired by open-source
-generators while retaining the authored land layout; see the
-[comparison and design notes](mod/TERRAIN_DESIGN.md) and
-[before/after preview](dist/terrain-overview.png).
-It has passed compilation and headless game-code
-checks; a Fabric launch and a playable-world check are still required.
+Authored Minecraft archipelago with Fabric terrain generation, ore provinces, and the UCUCraft repository map. The 0.9.6 candidate adds winter shores, palms and terrain revisions. The project handoff identifies the playable world and candidate saves.
 
-The instructions below describe the **original terrain-only exporter**, which
-does not generate caves or survival features. Do not run that exporter over a
-world created with the new mod: it replaces generated region files.
+[Repository map](WORKSPACE_MAP.md) · [Map build and deployment history](PROJECT_HANDOFF.md)
+
+The original exporter below replaces region files. Use it only for a world intended for that exporter.
 
 ## Original terrain-only world builder
 

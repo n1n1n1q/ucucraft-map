@@ -1,0 +1,55 @@
+# UCUCraft repository map
+
+The Sundered Sea map uses Fabric world generation. The seven first-party Paper gameplay and operations repos target Paper 26.4 build 61 (alpha) and Java 25. The map handoff describes Fabric servers on Minecraft 26.4. The BlockShips integration is a separate fork. Natural Resources currently contains the growth design handoff. These checkouts contain no integration that loads the Paper plugins on the documented map servers. Links below assume the repos are siblings under one workspace.
+
+For era prices, gear-based mob scaling, regional drops and enchanting-table trim combinations, see the [progression guide](PROGRESSION.md).
+
+For proposed post-Iron trade gates, map-specific exports and shared reserve limits, see the [trade era design](TRADE_ERAS.md).
+
+## Where to start
+
+| Task | Owner and first read |
+|---|---|
+| Terrain, biomes, resources, trees, pregeneration or BlueMap | **ucucraft-map** · Use the [project handoff](PROJECT_HANDOFF.md) for builds, saves and deployment history. The top-level README also describes an older terrain-only exporter that replaces region files. |
+| Country membership, diplomacy, chunk ownership, eras, paths or vaults | **ucucraft-countries** · [Country dialogs](../ucucraft-countries/datapack) for Charter Hall, [country docs](../ucucraft-countries/docs/README.md) for gameplay and configuration, [API package](../ucucraft-countries/src/main/java/com/ucucraft/countries/api) for read-only queries from other plugins. |
+| Custom item IDs, recipes, armor, textures, resource pack or Shimmer | **ucucraft-items** · [Plugin packages](../ucucraft-items/src/main/java/net/ucucraft/items) and [item definitions](../ucucraft-items/src/main/resources/config.yml). This repo creates the lockpick. Skills implements the act of picking a lock. |
+| Player classes, XP, class scrolls, smithing, runes or minigames | **ucucraft-skills** · [Architecture](../ucucraft-skills/docs/architecture.md) and [per-class guides](../ucucraft-skills/docs). |
+| Regional mob appearances, difficulty, MythicMobs swarms or reward drops | **ucucraft-mobs** · [Regional variants](../ucucraft-mobs/REGIONAL_VARIANTS.md) and [difficulty and reward tables](../ucucraft-mobs/src/main/resources/config.yml), then the [implementation](../ucucraft-mobs/src/main/java/net/ucucraft/mobs). MythicMobs is a required server dependency. |
+| Scheduled events or Endstone Blight terrain conversion and restoration | **ucucraft-worldevents** · [Schedules and region settings](../ucucraft-worldevents/src/main/resources/config.yml), then the [Blight implementation and backups](../ucucraft-worldevents/src/main/java/net/ucucraft/worldevents/events/endstone). |
+| Server-wide combat rules, PvP whitelist, item limits or invisible-player voice behavior | **ucucraft-utils** · [Modules](../ucucraft-utils/src/main/java/com/ucucraft/utils/modules). Standalone Paper plugin with an optional Simple Voice Chat integration. |
+| Support tickets, staff permissions or Telegram notifications | **ucucraft-tickets** · [Setup and commands](../ucucraft-tickets/README.md). Standalone Paper plugin. |
+| Regional plant growth | **ucucraft-natural-resources** · [Scope and status](../ucucraft-natural-resources/README.md). The map owns the [growth design and resource geography](LIVING_RESOURCES_HANDOFF.md). |
+| Ship construction, kits, passenger seats and piloting | **BlockShips** · [UCUCraft fork](../BlockShips/README.md). Countries config owns the minimum era per asset. DefCoreLib is a required runtime dependency. |
+
+## Cross-repo contracts
+
+Read the row for the behavior being changed. The first column runs from the consumer to the owner of the contract. PDC is Bukkit's Persistent Data Container, used here to store string tags on items.
+
+| Consumer → owner | What must agree |
+|---|---|
+| BlockShips → Countries | The UCUCraft fork calls the [ShipEraAccess service](../ucucraft-countries/src/main/java/com/ucucraft/countries/api/ShipEraAccess.java) at launch, assembly and the helm. Countries gates manual and automated recipes by BlockShips recipe ID. The fleet tiers are under `blockships.eras` in [Countries config](../ucucraft-countries/src/main/resources/config.yml). |
+| Skills → Countries | Opt-in thief lockpicking checks for members of the owning country in the target chunk via [CountriesHook](../ucucraft-skills/src/main/java/com/ucucraft/skills/thief/CountriesHook.java). |
+| Mobs → Countries | Local difficulty uses nearby players’ country eras alongside held weapons and worn armor. The [era lookup](../ucucraft-mobs/src/main/java/net/ucucraft/mobs/hook/CountriesHook.java) returns an unknown index when unavailable. |
+| WorldEvents → Countries | [CountriesClaims](../ucucraft-worldevents/src/main/java/net/ucucraft/worldevents/events/endstone/region/CountriesClaims.java) groups claimed chunks by world. Countries is optional for the scheduler, but [BlightService](../ucucraft-worldevents/src/main/java/net/ucucraft/worldevents/events/endstone/BlightService.java) checks for the claim provider before starting Blight. The event defaults to disabled. |
+| WorldEvents → Items | Blight selects and places native ore blocks from its per-event budgets. Items supplies their models, Silk Touch samples and display tags through [EnderstoneOres](../ucucraft-items/src/main/java/net/ucucraft/items/api/EnderstoneOres.java). WorldEvents builds against the sibling Items repo. |
+| Skills → Items | Items creates the `lockpick` and `blacksmith_hammer` with the string tag `ucucraftitems:item_id`. Skills reads the tag for theft and anvil reforging. Its Gradle build includes the sibling Items repo for the [BlacksmithAccess API](../ucucraft-items/src/main/java/net/ucucraft/items/api/BlacksmithAccess.java). |
+| Items → Skills | The hammer recipe checks the BlacksmithAccess service registered by Skills. Without a provider the hammer cannot be crafted. See the [forge guide](../ucucraft-skills/docs/blacksmith.md). |
+| Mobs → Items | Equipped rose gold is recognized through the Items item ID and scored between iron and diamond. |
+| Mobs → Skills | Regional finds and swarm rewards create paper tagged `ucucraftskills:scroll_class` with a class ID such as `warrior` or `hunter`. Skills reads it in [ScrollItem](../ucucraft-skills/src/main/java/com/ucucraft/skills/item/ScrollItem.java). Both sources drop vanilla smithing templates used for Runesmith table enchanting and specialist rune carving. Check the Mobs reward config when changing class IDs or rune materials. |
+
+Countries also declares optional PlaceholderAPI, dynmap and Titles integrations. Its dynmap hook exposes gameplay claims. The BlueMap viewer documented in the map repo displays generated terrain. No shared claim overlay is wired between them here.
+
+## Map work
+
+- **Change generation** in the [Java generator](mod/src/main/java/sea). Start with `MapLayout` for terrain shape, `MapClimate` and `MapBiomes` for climate and biomes, `OreProvinces` for mineral geography, or `trees/` for species. [build_mod.py](tools/build_mod.py) packages the generator and emits its Fabric metadata. [check_mod.py](tools/check_mod.py) runs the game-code checks.
+- **Find a playable save or candidate** in the [handoff](PROJECT_HANDOFF.md). The December 11 checkout builds generator 0.9.6. The handoff distinguishes the playable 0.9.2 Climate world from later candidates. These are historical deployment notes.
+- **Implement region-native plant growth** from the [living resources handoff](LIVING_RESOURCES_HANDOFF.md). It records a proposed separate component and open decisions. [ResourceMap.java](tools/overview/ResourceMap.java) owns the preview table. The table alone does not enforce growth rules.
+
+## Plugin build context
+
+Each first-party Paper plugin has its own Gradle wrapper. The BlockShips fork uses Make and system Gradle. From the owning checkout use `sh gradlew build`. Look in `src/main/resources` for defaults and the plugin descriptor. Mobs and WorldEvents use `paper-plugin.yml`. The other five use `plugin.yml`.
+
+- Skills, Mobs, and WorldEvents compile against the sibling Countries 1.3.0 build. A standalone checkout can supply the matching `libs/countries-1.3.0.jar`.
+- [Countries Gradle settings](../ucucraft-countries/settings.gradle.kts) include the sibling build `../ucucraft-titles` when present. Builds from this workspace omit the optional location-title adapter.
+
+When a dependency, data key or runtime target changes, update the relevant row here along with the producer or consumer.
