@@ -20,7 +20,7 @@ For proposed post-Iron trade gates, map-specific exports and shared reserve limi
 | Support tickets, staff permissions or Telegram notifications | **ucucraft-tickets** · [Setup and commands](../ucucraft-tickets/README.md). Standalone Paper plugin. |
 | Loot chests that refill after being looted | **ucucraft-lootchests** · [Behavior and commands](../ucucraft-lootchests/README.md) and [loot tables](../ucucraft-lootchests/src/main/resources/tables.yml). Standalone Paper plugin. |
 | Regional plant growth | **ucucraft-natural-resources** · [Rules, raster and status](../ucucraft-natural-resources/README.md) and [plant table](../ucucraft-natural-resources/src/main/resources/config.yml). The map owns the [growth design and resource geography](LIVING_RESOURCES_HANDOFF.md). Standalone Paper plugin. |
-| Seasons, temperature, local rain and snow, fog, wind, weather buffs or weather events (eclipse, eruption, tsunami) | **ucucraft-weather** · [Behavior and commands](../ucucraft-weather/README.md), [test protocol](../ucucraft-weather/docs/TEST_PROTOCOL.md) and [climate tables](../ucucraft-weather/src/main/resources/climate.yml). Paper plugin with optional Natural Resources and PlaceholderAPI integrations. |
+| Seasons, temperature, local rain and snow, fog, wind, weather buffs or weather events (eclipse, eruption, tsunami) | **ucucraft-weather** · [Behavior and commands](../ucucraft-weather/README.md), [test protocol](../ucucraft-weather/docs/TEST_PROTOCOL.md) and [climate tables](../ucucraft-weather/src/main/resources/climate.yml). Paper plugin with optional Natural Resources and PlaceholderAPI integrations. It registers its own fog and sky data pack at bootstrap and serves its own resource pack (port 8102) alongside the Items pack. |
 | Ship construction, kits, passenger seats and piloting | **BlockShips** · [UCUCraft fork](../BlockShips/README.md). Countries config owns the minimum era per asset. DefCoreLib is a required runtime dependency. |
 
 ## Cross-repo contracts
@@ -51,7 +51,7 @@ Countries also declares optional PlaceholderAPI, dynmap and Titles integrations.
 
 ## Plugin build context
 
-Each first-party Paper plugin has its own Gradle wrapper. The BlockShips fork uses Make and system Gradle. From the owning checkout use `sh gradlew build`. Look in `src/main/resources` for defaults and the plugin descriptor. Mobs and WorldEvents use `paper-plugin.yml`. The other eight use `plugin.yml`.
+Each first-party Paper plugin has its own Gradle wrapper. The BlockShips fork uses Make and system Gradle. From the owning checkout use `sh gradlew build`. Look in `src/main/resources` for defaults and the plugin descriptor. Mobs, WorldEvents and Weather use `paper-plugin.yml`. The other seven use `plugin.yml`.
 
 - Skills, Mobs, and WorldEvents compile against the sibling Countries 1.3.0 build. A standalone checkout can supply the matching `libs/countries-1.3.0.jar`.
 - Weather compiles against the sibling Natural Resources build for `ClimateMap`, or `libs/ucucraft-natural-resources-0.1.0.jar` in a standalone checkout.
