@@ -46,7 +46,10 @@ public final class LayoutCheck {
             }
         if(carved==0 || rock==0 || (mega && highCaves==0))throw new AssertionError("Solid or hollow mountains: "+carved+"/"+rock);
         if(nativeIce && coldChecked==0)throw new AssertionError("No native winter biome check");
-        if(MapLayout.weight(20000/divisor,15000/divisor,divisor)!=0)throw new AssertionError("Wrong compact bounds");
+        int southEdge=(TerrainMap.Z0+TerrainMap.HEIGHT*16)/divisor;
+        if(MapLayout.weight(20000/divisor,southEdge+MapLayout.SEA_BAND+MapLayout.SEA_BLEND+16,divisor)!=0)throw new AssertionError("Wrong compact bounds");
+        if(MapLayout.weight(20000/divisor,southEdge+MapLayout.SEA_BAND/2,divisor)!=1
+            || MapLayout.height(20000/divisor,southEdge+MapLayout.SEA_BAND/2,mega,divisor)>50)throw new AssertionError("No open sea past the map edge");
         System.out.println("PASS: divisor="+divisor+" mega="+mega+" peak="+highest+
             "; mountain cave samples="+carved+"; rock="+rock+"; caves above Y320="+highCaves+"; native ice="+nativeIce);
     }

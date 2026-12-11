@@ -84,7 +84,7 @@ public final class MapBiomes extends BiomeSource {
             if (y < height - 12 && underground.contains(vanilla)) return vanilla;
             // Ponds and flooded canyon floors keep their land biome; only mapped water is aquatic.
             if (base < 62.5f) {
-                int ocean=TerrainMap.ocean(mx,mz);
+                int ocean=MapLayout.outside(x,z,divisor)>0 ? MapLayout.edgeSea(x,z,divisor) : TerrainMap.ocean(mx,mz);
                 if(ocean==TerrainMap.WADI)ocean=5;
                 if(ocean==5 && oceans.size()==12)return oceans.get(MapLayout.cold(x,z,divisor)?11:10);
                 return oceans.get(Math.min(ocean,4)*2+(height<38?1:0));

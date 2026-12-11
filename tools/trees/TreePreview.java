@@ -105,6 +105,7 @@ public final class TreePreview {
 
     static TreeVoxels grow(Group g, int tier, int v) {
         long seed = 1000 + g.id.hashCode() % 97;
+        if (g.species == Species.PALM) return TreeSpecies.grow(g.species, tier, v, seed, g.snowy);   // palms have no giant form
         return tier == 2 ? sea.trees.GiantTrees.grow(g.id, v, seed, g.snowy) : TreeSpecies.grow(g.species, tier, v, seed, g.snowy);
     }
 
@@ -128,6 +129,7 @@ public final class TreePreview {
         g.add(new Group("savanna", "Savanna, Plateau & Windswept Savanna", "savanna, savanna_plateau, windswept_savanna", Species.ACACIA, fol(2, 0), gr(2, 0), "grass", false));
         g.add(new Group("badlands", "Wooded Badlands", "wooded_badlands", Species.DRY_OAK, 0x9e814d, 0x90814d, "coarse_dirt", false));
         g.add(new Group("jungle", "Jungle, Sparse & Bamboo Jungle", "jungle, sparse_jungle, bamboo_jungle", Species.JUNGLE, fol(.95, .9), gr(.95, .9), "grass", false));
+        g.add(new Group("palm", "Palms: Warm Beaches, Islands & Oases", "beach, desert oases, warm island ground", Species.PALM, fol(.95, .8), gr(.95, .8), "sand", false));
         g.add(new Group("mushroom", "Mushroom Fields", "mushroom_fields", Species.MUSHROOM, fol(.9, 1), gr(.9, 1), "mycelium", false));
         return g;
     }
@@ -207,6 +209,7 @@ public final class TreePreview {
             case "snow" -> 0xEEF3F8;
             case "mycelium" -> avg("mycelium_top");
             case "coarse_dirt" -> avg("coarse_dirt");
+            case "sand" -> avg("sand");
             default -> avg("dirt");
         };
     }

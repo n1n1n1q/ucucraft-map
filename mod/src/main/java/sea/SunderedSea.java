@@ -14,6 +14,6 @@ public final class SunderedSea implements ModInitializer {
         Registry.register(BuiltInRegistries.PLACEMENT_MODIFIER_TYPE, Identifier.parse("sundered_sea:ore_province"), OrePlacement.CODEC);
         VentFeature.register();
         TreeFeature.register();
-        GiantTreeFeature.register();
+        GiantTreeFeature.register(); PalmFeature.register(); WinterShoreFeature.register();
     }
 }

@@ -6,7 +6,8 @@ from pathlib import Path
 
 
 def build(game, target, giants=False):
-    """giants: the world runs Sundered Sea 0.9.5 or later, whose giant trees every biome lists first."""
+    """giants: the world runs Sundered Sea 0.9.6 or later, whose giant trees every biome lists first
+    and whose palms come next in the palm biomes."""
     with zipfile.ZipFile(game) as source, zipfile.ZipFile(target, 'w', zipfile.ZIP_DEFLATED) as pack:
         def emit(path, value):
             pack.writestr(path, json.dumps(value))
@@ -66,7 +67,8 @@ def build(game, target, giants=False):
                   'old_growth_pine_taiga': 'spruce', 'old_growth_spruce_taiga': 'spruce',
                   'jungle': 'jungle', 'sparse_jungle': 'jungle', 'windswept_forest': 'spruce'}
         boulders = ('forest', 'dappled_forest', 'taiga', 'snowy_taiga', 'windswept_forest', 'birch_forest', 'windswept_hills')
-        for biome in sorted(set(grassland + shrubland + woodland + tuple(fallen) + boulders)):
+        palms = ('beach', 'desert', 'plains', 'savanna', 'sparse_jungle', 'jungle', 'bamboo_jungle', 'mangrove_swamp')
+        for biome in sorted(set(grassland + shrubland + woodland + tuple(fallen) + boulders + (palms if giants else ()))):
             path = 'data/minecraft/worldgen/biome/' + biome + '.json'
             try:
                 definition = read(path)
@@ -75,6 +77,10 @@ def build(game, target, giants=False):
             vegetal = definition['features'][9]
             if giants:
                 vegetal.insert(0, 'sundered_sea:giant_trees')
+                while len(definition['features']) < 11: definition['features'].append([])
+                definition['features'][10].append('sundered_sea:winter_shore')
+                if biome in palms:
+                    vegetal.insert(1, 'sundered_sea:palms')
             if biome in grassland:
                 vegetal.extend(['sundered_sea:meadow_grass', 'sundered_sea:wheat_stand'])
             if biome in woodland:

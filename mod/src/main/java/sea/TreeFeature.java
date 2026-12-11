@@ -28,9 +28,15 @@ public record TreeFeature() implements Feature {
 
     @Override public boolean place(WorldGenLevel level, ChunkGenerator generator, RandomSource random, BlockPos origin) {
         // Quart coordinates; tools/build_mod.py renames this call for 26.3 (getNoiseBiome).
-        var biome = level.getChunk(origin).getBiome(origin.getX() >> 2, origin.getY() >> 2, origin.getZ() >> 2).unwrapKey();
-        if (biome.isEmpty()) return false;
-        TreeGroups.Group group = TreeGroups.of(biome.get().identifier().getPath());
+        // The map's surface biome where there is one (never a cave biome below the trees);
+        // over water, for swamp and mangrove trees, the chunk's biome a little above the spot.
+        String id = generator.getBiomeSource() instanceof MapBiomes map ? map.landBiomeAt(origin.getX(), origin.getZ()) : null;
+        if (id == null) {
+            var biome = level.getChunk(origin).getBiome(origin.getX() >> 2, (origin.getY() >> 2) + 2, origin.getZ() >> 2).unwrapKey();
+            if (biome.isEmpty()) return false;
+            id = biome.get().identifier().getPath();
+        }
+        TreeGroups.Group group = TreeGroups.of(id);
         if (group == null) return false;
         BlockState ground = level.getBlockState(origin.below());
         BlockState here = level.getBlockState(origin);
@@ -40,6 +46,9 @@ public record TreeFeature() implements Feature {
 
         TreeSpecies.Species species = group.mix() != null && random.nextDouble() < group.mixShare() ? group.mix() : group.species();
         int tier = random.nextDouble() < group.big() ? 1 : 0;
+        // Big trees need a proper stand of their biome, not a sliver of it.
+        if (tier == 1 && generator.getBiomeSource() instanceof MapBiomes map
+                && !GiantTreeFeature.roomy(map, group.id(), origin.getX(), origin.getZ(), 24, 48, 3)) tier = 0;
         int variant = random.nextInt(3);
         TreeVoxels t = TreeSpecies.grow(species, tier, variant, random.nextLong(), false);
         if (!roomForTrunk(level, origin, t)) return false;

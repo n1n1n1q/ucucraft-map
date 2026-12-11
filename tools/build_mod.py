@@ -17,6 +17,8 @@ ROOT = Path(__file__).resolve().parents[1]
 WIDTH = 2560
 
 
+PALM_BIOMES = ('beach', 'desert', 'plains', 'savanna', 'sparse_jungle', 'jungle', 'bamboo_jungle', 'mangrove_swamp')
+
 def npy(archive, name, dtype):
     data = archive.read(name + '.npy')
     if data[:8] != b'\x93NUMPY\x01\x00':
@@ -244,6 +246,10 @@ def prepare(game, resources):
             placed = json.loads(z.read(path))
             placed['feature'] = 'sundered_sea:trees'
             dump(resources, path, placed)
+        # Shore ice of the northern winter runs last, after vanilla's freezing.
+        dump(resources, 'data/sundered_sea/worldgen/feature/winter_shore.json', {'type': 'sundered_sea:winter_shore'})
+        dump(resources, 'data/sundered_sea/worldgen/placed_feature/winter_shore.json',
+             {'feature': 'sundered_sea:winter_shore', 'placement': []})
         # Giant trees are built in slices, so every overworld chunk must run their feature:
         # it goes first in vegetal decoration (step 9) of every overworld biome.
         dump(resources, 'data/sundered_sea/worldgen/feature/giant_trees.json', {'type': 'sundered_sea:giant_trees'})
@@ -252,7 +258,31 @@ def prepare(game, resources):
         overworld_biomes = {b.split(':')[1] for b in land} | set(ocean) | set(cave_biomes)
         for biome in sorted(overworld_biomes):
             if f'data/minecraft/worldgen/biome/{biome}.json' not in jar_names: continue
-            biome_def(biome)['features'][9].insert(0, 'sundered_sea:giant_trees')
+            features = biome_def(biome)['features']
+            features[9].insert(0, 'sundered_sea:giant_trees')
+            while len(features) < 11: features.append([])
+            features[10].append('sundered_sea:winter_shore')
+        # Palms: a few tries per chunk in the biomes that can hold them; sea.PalmFeature keeps
+        # those by an oasis, on a warm beach or on warm island ground. Right after the giants.
+        dump(resources, 'data/sundered_sea/worldgen/feature/palms.json', {'type': 'sundered_sea:palms'})
+        dump(resources, 'data/sundered_sea/worldgen/placed_feature/palms.json',
+             {'feature': 'sundered_sea:palms', 'placement': [
+                 {'type': 'minecraft:count', 'count': 4}, {'type': 'minecraft:in_square'},
+                 {'type': 'minecraft:heightmap', 'heightmap': 'WORLD_SURFACE_WG'}, {'type': 'minecraft:biome'}]})
+        for biome in PALM_BIOMES:
+            if f'data/minecraft/worldgen/biome/{biome}.json' in jar_names:
+                biome_def(biome)['features'][9].insert(1, 'sundered_sea:palms')
+        # No villages, overworld ruined portals or woodland mansions: their biome tags are
+        # emptied, so the structure sets find nowhere to start. The Nether keeps its portals.
+        removed = ('village_', 'ruined_portal_desert', 'ruined_portal_jungle', 'ruined_portal_mountain',
+                   'ruined_portal_ocean', 'ruined_portal_standard', 'ruined_portal_swamp', 'woodland_mansion')
+        prefix = 'data/minecraft/tags/worldgen/biome/has_structure/'
+        for name in sorted(n for n in jar_names if n.startswith(prefix) and n[len(prefix):].startswith(removed)):
+            dump(resources, name, {'replace': True, 'values': []})
+        # Ocean monuments: about a third as many (spacing 56 chunks instead of 32).
+        monuments = json.loads(z.read('data/minecraft/worldgen/structure_set/ocean_monuments.json'))
+        monuments['placement'].update(spacing=56, separation=14)
+        dump(resources, 'data/minecraft/worldgen/structure_set/ocean_monuments.json', monuments)
         for biome, definition in biome_defs.items():
             dump(resources, f'data/minecraft/worldgen/biome/{biome}.json', definition)
         dump(resources, 'data/minecraft/tags/worldgen/world_preset/normal.json',
@@ -262,7 +292,7 @@ def prepare(game, resources):
               'max_format':[version['pack_version']['data_major'],version['pack_version']['data_minor']]}})
     dump(resources, 'assets/sundered_sea/lang/en_us.json',
          {'generator.sundered_sea.'+key:value for key,value in labels.items()})
-    dump(resources, 'fabric.mod.json', {'schemaVersion':1,'id':'sundered_sea','version':'0.9.5',
+    dump(resources, 'fabric.mod.json', {'schemaVersion':1,'id':'sundered_sea','version':'0.9.6',
          'name':'The Sundered Sea','description':'Authored continents, compact maps and native Minecraft caves.',
          'environment':'*','entrypoints':{'main':['sea.SunderedSea']},
          'depends':{'fabricloader':'>=0.19.5','fabric-api':'*','minecraft':version['id'],'java':'>=25'}})
@@ -309,7 +339,7 @@ def main():
     subprocess.run([str(javac),'--release','25','-cp',classpath,'-d',str(classes),str(shim),*map(str,sources)],check=True)
     subprocess.run([str(javac.with_name('java')), '-Xmx2G', '-cp', os.pathsep.join([str(classes),classpath]),
                     'sea.TerrainBake', str(resources / 'sea/terrain.bin'), str(resources / 'sea/erosion.bin')],check=True)
-    output = ROOT / f'dist/sundered-sea-{game_version}-0.9.5.jar'
+    output = ROOT / f'dist/sundered-sea-{game_version}-0.9.6.jar'
     output.parent.mkdir(exist_ok=True)
     with zipfile.ZipFile(output,'w',zipfile.ZIP_DEFLATED) as z:
         for base in [resources,classes]:

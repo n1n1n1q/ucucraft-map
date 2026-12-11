@@ -68,7 +68,7 @@ final class TreeBlocks {
         if (existing.is(Blocks.SNOW) || existing.is(Blocks.VINE)) return true;
         if (!wood) return false;
         if (existing.is(Blocks.WATER) || existing.is(BlockTags.LOGS)) return true;
-        return underground && (existing.is(BlockTags.DIRT) || existing.is(BlockTags.SAND) || existing.is(Blocks.GRAVEL)
+        return underground && (earthy(existing) || existing.is(BlockTags.SAND) || existing.is(Blocks.GRAVEL)
             || existing.is(Blocks.CLAY) || existing.is(Blocks.MUD) || existing.is(BlockTags.SNOW));
     }
 
@@ -126,13 +126,18 @@ final class TreeBlocks {
         BlockPos pos = new BlockPos(x, y, z);
         BlockState below = level.getBlockState(pos.below());
         if (!level.getBlockState(pos).isAir()) return;
-        if (!(below.is(BlockTags.DIRT) || below.is(Blocks.MUD) || below.is(Blocks.MOSS_BLOCK))) return;
+        if (!(earthy(below) || below.is(Blocks.MUD) || below.is(Blocks.MOSS_BLOCK))) return;
         BlockState c = cover(kind, random);
         if (!c.isAir()) level.setBlock(pos, c, 2);
     }
 
+    /** Dirt in the broad sense. In 26.x the dirt tag holds only dirt, coarse and rooted dirt. */
+    static boolean earthy(BlockState s) {
+        return s.is(BlockTags.DIRT) || s.is(Blocks.GRASS_BLOCK) || s.is(Blocks.PODZOL) || s.is(Blocks.MYCELIUM);
+    }
     static boolean isSoil(BlockState s, boolean wet) {
-        return s.is(BlockTags.DIRT) || s.is(Blocks.MUD) || s.is(Blocks.MOSS_BLOCK) || s.is(Blocks.SNOW_BLOCK)
+        return earthy(s) || s.is(Blocks.MUD) || s.is(Blocks.MUDDY_MANGROVE_ROOTS) || s.is(Blocks.MOSS_BLOCK) || s.is(Blocks.PALE_MOSS_BLOCK)
+            || s.is(Blocks.SNOW_BLOCK)
             || (wet && (s.is(Blocks.CLAY) || s.is(BlockTags.SAND) || s.is(Blocks.GRAVEL)));
     }
 

@@ -7,7 +7,7 @@ package sea.trees;
  * mushroom caps) with species-specific proportions. Deterministic for a given seed.
  */
 public final class TreeSpecies {
-    public enum Species { OAK, BIRCH, SPRUCE, PINE, DARK_OAK, PALE_OAK, CHERRY, JUNGLE, ACACIA, MANGROVE, POPLAR, SWAMP_OAK, WINDSWEPT, MUSHROOM, DRY_OAK }
+    public enum Species { OAK, BIRCH, SPRUCE, PINE, DARK_OAK, PALE_OAK, CHERRY, JUNGLE, ACACIA, MANGROVE, POPLAR, SWAMP_OAK, WINDSWEPT, MUSHROOM, DRY_OAK, PALM }
 
     private TreeSpecies() {}
 
@@ -33,6 +33,7 @@ public final class TreeSpecies {
             case WINDSWEPT -> windswept(t, tier, variant);
             case MUSHROOM -> mushroom(t, tier, variant);
             case DRY_OAK -> oak(t, tier, variant, true);
+            case PALM -> palm(t, tier, variant);
         }
         if (snowy) t.snow();
         return t;
@@ -420,7 +421,7 @@ public final class TreeSpecies {
         String[] face = {"east", "west", "south", "north"};
         for (int i = 0; i < 4; i++) {
             String b = t.get(x + TreeVoxels.SIDES[i][0], y, z + TreeVoxels.SIDES[i][1]);
-            if (b != null && b.startsWith("jungle_")) { t.put(x, y, z, "cocoa[age=2,facing=" + face[i] + "]"); return; }
+            if (b != null && (b.startsWith("jungle_log") || b.startsWith("jungle_wood"))) { t.put(x, y, z, "cocoa[age=2,facing=" + face[i] + "]"); return; }
         }
     }
 
@@ -445,6 +446,65 @@ public final class TreeSpecies {
         for (int i = 0; i < n; i++) {
             double[] tip = branch(t, c[h], a0 + i * 6.283 / n + rd(t, -.3, .3), .6, len * rd(t, .8, 1.2), tier == 2 ? 1.0 : .5, tier == 0 ? 0 : tier == 1 ? 1 : 2, st);
             if (v == 1 || tier == 0) t.blob(tip[0], tip[1] + 1.5, tip[2], pad * .6, .7, pad * .6, L, .3);
+        }
+    }
+
+    /**
+     * A palm: a slim trunk arching away from the wind, a tuft of drooping fronds and a few
+     * coconuts (cocoa pods) under the crown. Variant 1 leans harder, variant 2 is a pair.
+     */
+    static void palm(TreeVoxels t, int tier, int v) {
+        String W = "jungle", L = "jungle_leaves";
+        double yaw = rd(t, 0, 6.283);
+        palmStem(t, 0, 0, tier, v == 1 ? 1.6 : 1, yaw, W, L);
+        if (v == 2) palmStem(t, Math.cos(yaw + 2.4) * 1, Math.sin(yaw + 2.4) * 1, Math.max(0, tier - 1), .7, yaw + 2.4, W, L);
+    }
+
+    static void palmStem(TreeVoxels t, double ox, double oz, int tier, double bend, double yaw, String W, String L) {
+        int h = tier == 0 ? ri(t, 7, 9) : tier == 1 ? ri(t, 10, 13) : ri(t, 15, 18);
+        double lean = bend * (tier == 0 ? 2.2 : tier == 1 ? 3.5 : 5) * rd(t, .6, 1.1);
+        double r0 = tier == 2 ? .9 : .5;
+        double px = ox, pz = oz, py = 0;
+        for (int i = 1; i <= h; i++) {
+            double f = i / (double) h, d = lean * f * f;
+            double nx = ox + Math.cos(yaw) * d, nz = oz + Math.sin(yaw) * d;
+            t.limb(px, py, pz, nx, i, nz, i < 4 ? r0 : .5, .5, W);
+            // keep the single-block trunk connected where it steps sideways
+            t.put((int) Math.floor(nx + .5), i - 1, (int) Math.floor(nz + .5), TreeVoxels.log(W, "y"));
+            px = nx; py = i; pz = nz;
+        }
+        double cx = px, cy = h + .5, cz = pz;
+        t.blob(cx, cy, cz, 1.1, .7, 1.1, L, 0);
+        int fronds = tier == 0 ? ri(t, 6, 7) : ri(t, 7, 9);
+        double reach = tier == 0 ? 4.5 : tier == 1 ? 5.5 : 7;
+        double a0 = rd(t, 0, 6.283);
+        for (int k = 0; k < fronds; k++) {
+            double a = a0 + k * 6.283 / fronds + rd(t, -.25, .25);
+            double len = reach * rd(t, .85, 1.2), lift = rd(t, .5, 1.0);
+            double ca = Math.cos(a), sa = Math.sin(a);
+            int lastX = Integer.MIN_VALUE, lastY = 0, lastZ = 0;
+            for (double s = 0; s <= len; s += .35) {
+                double u = s / len;
+                double fx = cx + ca * s, fz = cz + sa * s, fy = cy + lift * 1.8 * u - 3.2 * u * u * (len / 5);
+                int bx = (int) Math.floor(fx + .5), by = (int) Math.floor(fy + .5), bz = (int) Math.floor(fz + .5);
+                if (lastX != Integer.MIN_VALUE && by < lastY && bx != lastX && bz != lastZ) t.put(bx, lastY, bz, L);   // no diagonal gaps
+                t.put(bx, by, bz, L);
+                // the leaflets: a little width along the middle of the frond
+                if (u > .25 && u < .75) {
+                    double h1 = t.hash(bx, by, bz, 71), h2 = t.hash(bx, by, bz, 72);
+                    if (h1 < .35) t.put((int) Math.floor(fx - sa * .9 + .5), by, (int) Math.floor(fz + ca * .9 + .5), L);
+                    if (h2 < .35) t.put((int) Math.floor(fx + sa * .9 + .5), by, (int) Math.floor(fz - ca * .9 + .5), L);
+                }
+                if (u > .85 && t.hash(bx, by, bz, 73) < .5) t.put(bx, by - 1, bz, L);
+                lastX = bx; lastY = by; lastZ = bz;
+            }
+        }
+        // Coconuts under the crown, facing the top log.
+        int top = (int) Math.floor(cy - .5), tx = (int) Math.floor(cx + .5), tz = (int) Math.floor(cz + .5);
+        for (int k = 0; k < 4; k++) if (t.rnd.nextDouble() < .5) {
+            int[] d = {k == 0 ? 1 : k == 1 ? -1 : 0, k == 2 ? 1 : k == 3 ? -1 : 0};
+            int x = tx + d[0], z = tz + d[1], y = top - 1;
+            if (!t.filled(x, y, z) && t.filled(tx, y, tz)) cocoa(t, x, y, z);
         }
     }
 

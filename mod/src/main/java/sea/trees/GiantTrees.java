@@ -161,6 +161,18 @@ public final class GiantTrees {
                 double nx = x + v[0], ny = y + v[1], nz = z + v[2];
                 t.limb(x, y, z, nx, ny, nz, Math.max(.5, (da - 1) * .5 + .5), Math.max(.5, (db - 1) * .5 + .5), woodBlock + "#bark");
                 x = nx; y = ny; z = nz;
+                // Leaf sleeves along the outer branches, so the crown reads as a canopy from
+                // above instead of a star of bare boughs.
+                if (depth >= 0 && s.leaves != null && s.dead == 0 && !s.leaves.block.contains("mushroom_block")
+                        && depth >= (s.leafDepth < 0 ? s.levels.size() - 1 : s.leafDepth) - 1 && g > .3 && i % 3 == 0
+                        && trunkU <= s.leafCut) {
+                    double side = Math.toDegrees(Math.atan2(z - az, x - ax));
+                    if (!(s.halfDead > 0 && Math.cos(Math.toRadians(side - 30)) < -1 + 2 * s.halfDead)) {
+                        double rr = r(1.4, 2.3) * Math.min(1.2, .5 + s.leaves.s0 * .12);
+                        String b = s.leaves.block2 != null && t.rnd.nextDouble() < s.leaves.chance2 ? s.leaves.block2 : s.leaves.block;
+                        t.blob(x, y + .6, z, rr, rr * .7, rr, b, .45);
+                    }
+                }
                 while (child < n && at[child] <= i) {
                     double u = i / (double) steps;
                     double cl = r(next.l0, next.l1) * next.len.f(u);

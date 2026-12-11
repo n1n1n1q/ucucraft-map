@@ -141,6 +141,14 @@ public record RegionalSurface(MaterialRule fallback, boolean mega, int divisor) 
         }
         if (depth > p.depth + 1) return rock;
         boolean glacier=p.style.equals("glacier");
+        // The northern winter: a deep snow pack over everything, beaches and slopes included;
+        // only sheer cliffs show some rock through it.
+        double winter = volcanic || glacier ? 0 : MapLayout.winter(x,z,divisor);
+        boolean wintry = winter > 0 && patch(x,y,z,461) < winter;
+        if (wintry && depth <= 3) {
+            if (!steep) return depth == 1 ? Mixes.snowCover(x,y,z,false,mountainSnow(biome,y)) : Blocks.SNOW_BLOCK.defaultBlockState();
+            if (depth == 1 && (mountainSnow(biome,y) || grain(x,y,z,462) < .6)) return Mixes.snowCover(x,y,z,true,mountainSnow(biome,y));
+        }
         // Most palettes take the climate biome's ground; mesas do so outside the badlands belt
         // and ice sheets once thawed. Bare-rock and volcanic palettes keep their own tops.
         if (depth > 1) {
@@ -162,6 +170,28 @@ public record RegionalSurface(MaterialRule fallback, boolean mega, int divisor) 
             case "crater" -> Mixes.crater(x,y,z);
             default -> Mixes.rock(p.top, x, y, z, true, wet);
         };
+        // Beaches fade into the ground behind them over ~10 blocks instead of ending in a line.
+        if (follow && !steep && y < 76) {
+            boolean beach = biome == MapClimate.LandBiome.BEACH || biome == MapClimate.LandBiome.SNOWY_BEACH;
+            boolean green = biome.surface == MapClimate.Surface.GRASS || biome.surface == MapClimate.Surface.DRY
+                || biome.surface == MapClimate.Surface.PODZOL;
+            if (beach || green) {
+                int d = MapLayout.shoreDistance(x,z,mega,divisor);
+                if (d < 99) {
+                    double sand = 1 - TerrainDetail.smooth(10, 21, d + 4*TerrainDetail.noise(x/23.0,z/23.0,TerrainDetail.SEED+432));
+                    boolean toSand = patch(x,y,z,433) < sand;
+                    if (green && toSand) top = biome.snowy() ? Mixes.snow(x,y,z,rock) : Mixes.pick(Mixes.SAND,x,y,z,1);
+                    else if (beach && !toSand) top = biome == MapClimate.LandBiome.SNOWY_BEACH
+                        ? Mixes.pick(Mixes.TUNDRA,x,y,z,1) : Mixes.pick(Mixes.DUNE_GRASS,x,y,z,1);
+                }
+            }
+        }
+        // Starfall, an old impact crater: green like its climate, with shattered crater rock on
+        // the steep inner walls and in scattered ejecta patches.
+        if (region == 29 && follow) {
+            double ejecta = TerrainDetail.noise(x/60.0, z/60.0, TerrainDetail.SEED+430);
+            if (slope > 1.8 || (ejecta > .45 && patch(x,y,z,431) < (ejecta-.45)*2.5)) top = Mixes.crater(x,y,z);
+        }
         // Cliff faces show bare rock (savanna uplands show terracotta bands). Moderately steep
         // ground lets rock break through the soil in ragged patches.
         if (!glacier && follow && slope > 2.4 && !steep && grain(x,y,z,302) < TerrainDetail.smooth(2.4,4,slope)*.6)
@@ -177,7 +207,7 @@ public record RegionalSurface(MaterialRule fallback, boolean mega, int divisor) 
         double latitude=MapClimate.warmth(mx,mz)-.45;
         int snowline = (int)(63+((mega ? (p.snowy ? 240 : 530) : (p.snowy ? 95 : 175))-63)*(1+.6*latitude)*Math.sqrt(1.0/divisor));
         if (!volcanic && p.rock.length == 1 && !glacier && y > snowline + q*12 + 6*(grain(x,y,z,303)-.5))
-            top = Mixes.snow(x,y,z,rock);
+            top = Mixes.snow(x,y,z,rock,steep);
         // Bare ground in snowy biomes carries a snow pack; grassy ground gets vanilla snow layers.
         if (!volcanic && !steep && !follow && biome.snowy() && !glacier) top=Mixes.snow(x,y,z,rock);
         return top;
@@ -203,9 +233,15 @@ public record RegionalSurface(MaterialRule fallback, boolean mega, int divisor) 
                     if (depth <= 5) return Mixes.pick(Mixes.SINTER,x,y,z,1);
                 }
                 if (depth == 1 && d < v.radius() + 1.6) return Mixes.pick(Mixes.SINTER,x,y,z,.6);
-                if (depth == 1 && d < v.pad() + 2 && !steep) return Mixes.pick(Mixes.SOLFATARA,x,y,z,1);
-            } else if (d < 3.5 && depth <= 2) {
-                return depth == 1 ? Mixes.pick(Mixes.FUMAROLE,x,y,z,1) : block("sulfur");
+                // The sulfur crust thins out over several blocks around the pool.
+                if (depth == 1 && !steep) {
+                    double crust = 1 - TerrainDetail.smooth(v.pad(), v.pad() + 6, d + 1.5*TerrainDetail.noise(x/7.0,z/7.0,434));
+                    if (patch(x,y,z,435) < crust) return Mixes.patchy(Mixes.SOLFATARA,x,y,z,.4 + .6*crust);
+                }
+            } else if (depth <= 2) {
+                double crust = 1 - TerrainDetail.smooth(2, 6, d + 1.2*TerrainDetail.noise(x/6.0,z/6.0,436));
+                if (d < 2) return depth == 1 ? Mixes.patchy(Mixes.FUMAROLE,x,y,z,1) : block("sulfur");
+                if (depth == 1 && patch(x,y,z,437) < crust) return Mixes.patchy(Mixes.SOLFATARA,x,y,z,.3 + .7*crust);
             }
         }
         // Kharadun's valley: white sinter terraces with sulfur crust.
@@ -217,8 +253,8 @@ public record RegionalSurface(MaterialRule fallback, boolean mega, int divisor) 
         if (k == null) return null;
         // Pyre's crater: a solfatara of sulfur-crusted tuff on the rim and inner walls.
         if (depth == 1 && k[2] > .5 && k[2] < 1.9 && !Landforms.craterLava(mx,mz)
-                && grain(x,y,z,321) < 1 - TerrainDetail.smooth(1.35,1.9,k[2]))
-            return Mixes.pick(Mixes.SOLFATARA,x,y,z,1);
+                && patch(x,y,z,321) < 1 - TerrainDetail.smooth(1.25,2.2,k[2]))
+            return Mixes.patchy(Mixes.SOLFATARA,x,y,z,1);
         // Cooled lava flows: magma-veined blackstone high up, basalt lower, obsidian at the sea.
         double flow = Landforms.lavaFlow(mx,mz);
         if (flow > 0 && depth <= 3 && grain(x,y,z,322) < flow*1.6) {
@@ -268,17 +304,18 @@ public record RegionalSurface(MaterialRule fallback, boolean mega, int divisor) 
     /** Top block for palettes that follow their climate biome. */
     private static BlockState ground(MapClimate.LandBiome biome,Palette p,int x,int y,int z,BlockState rock,boolean wet) {
         double n = TerrainDetail.noise(x/36.0,z/36.0,TerrainDetail.SEED+101);
+        double v = Mixes.variety(x,z);
         return switch (biome.surface) {
             case SNOW -> Mixes.snow(x,y,z,rock);
-            case SAND -> Mixes.pick(Mixes.SAND,x,y,z,1);
-            case RED_SAND -> Mixes.pick(Mixes.RED_SAND,x,y,z,1);
-            case MUD -> Mixes.pick(n > .45 ? Mixes.SWAMP : Mixes.MUD,x,y,z,1);
-            case MYCELIUM -> Mixes.pick(Mixes.MYCELIUM,x,y,z,1);
-            case STONE -> Mixes.pickOr(Mixes.PEAK,rock,x,y,z);
+            case SAND -> Mixes.pick(Mixes.SAND,x,y,z,v);
+            case RED_SAND -> Mixes.pick(Mixes.RED_SAND,x,y,z,.3 + .7*v);
+            case MUD -> Mixes.pick(n > .45 ? Mixes.SWAMP : Mixes.MUD,x,y,z,.4 + .6*v);
+            case MYCELIUM -> Mixes.pick(Mixes.MYCELIUM,x,y,z,v);
+            case STONE -> { BlockState b = Mixes.pick(Mixes.PEAK,x,y,z,.3 + .7*v); yield b == null ? rock : b; }
             case SHORE -> Mixes.pickOr(Mixes.SHORE,rock,x,y,z);
-            case DRY -> Mixes.pick(Mixes.SAVANNA,x,y,z,1);
+            case DRY -> Mixes.pick(Mixes.SAVANNA,x,y,z,.35 + .65*v);
             case GRAVELLY -> Mixes.pickOr(Mixes.GRAVELLY,rock,x,y,z);
-            case PODZOL -> Mixes.pick(Mixes.OLD_GROWTH,x,y,z,1);
+            case PODZOL -> Mixes.pick(Mixes.OLD_GROWTH,x,y,z,.4 + .6*v);
             case GRASS -> {
                 Mixes.Mix m = switch (biome) {
                     case FOREST, BIRCH_FOREST, OLD_GROWTH_BIRCH_FOREST, FLOWER_FOREST, DARK_FOREST, WINDSWEPT_FOREST -> Mixes.FOREST;
@@ -299,7 +336,7 @@ public record RegionalSurface(MaterialRule fallback, boolean mega, int divisor) 
                     case "sculk" -> Mixes.pick(Mixes.SCULK,x,y,z,1);
                     case "ophiolite" -> Mixes.pick(Mixes.OPHIOLITE,x,y,z,1);
                     case "jungle" -> Mixes.pick(Mixes.JUNGLE,x,y,z,1);
-                    default -> Mixes.pick(m,x,y,z,wet && m==Mixes.PLAINS ? 1.3 : 1);
+                    default -> Mixes.pick(m,x,y,z,(wet && m==Mixes.PLAINS ? 1.3 : 1)*v);
                 };
             }
         };
@@ -315,6 +352,18 @@ public record RegionalSurface(MaterialRule fallback, boolean mega, int divisor) 
     private static double clump(int x,int y,int z,double scale,int salt) {
         double u = (.8*x + .6*z + .37*y)/scale, v = (-.6*x + .8*z - .29*y)/scale;
         return .5 + .5*TerrainDetail.noise(u, v, TerrainDetail.SEED+salt);
+    }
+    /** Snowy ground that counts as mountain: peaks, slopes and groves, or anything high. */
+    static boolean mountainSnow(MapClimate.LandBiome b, int y) {
+        return y >= 100 || b == MapClimate.LandBiome.FROZEN_PEAKS || b == MapClimate.LandBiome.JAGGED_PEAKS
+            || b == MapClimate.LandBiome.SNOWY_SLOPES || b == MapClimate.LandBiome.GROVE;
+    }
+    /**
+     * Patchy grain in [0,1): blobs of several blocks with ragged edges. Used as the mask of a
+     * fade, so a transition breaks up into patches instead of single-block speckle.
+     */
+    static double patch(int x,int y,int z,int salt) {
+        return Math.min(.9999, .5*clump(x,y,z,6.5,salt) + .3*clump(x,y,z,2.6,salt+1) + .2*white(x,y,z,salt));
     }
     /** Clumped grain in [0,1): ragged clusters of one to five blocks. */
     static double grain(int x,int y,int z,int salt) {
@@ -335,6 +384,15 @@ public record RegionalSurface(MaterialRule fallback, boolean mega, int divisor) 
             if (white(x,y,z,403) >= m.total*w) return m.base;
             // Neighbouring accents tend to be the same kind, so they read as little clusters.
             double v = clump(x,y,z,4.5,404)*m.total;
+            for (int i = 0; i < m.accents.length; i++) { v -= m.shares[i]; if (v <= 0) return m.accents[i]; }
+            return m.accents[m.accents.length-1];
+        }
+        /** As pick, but the accents gather in larger patches: for crusts like sulfur on tuff. */
+        static BlockState patchy(Mix m, int x, int y, int z, double density) {
+            double p = .7*clump(x,y,z,5.5,408) + .3*white(x,y,z,409);
+            // clump values bunch around .5: stretch so the share of accents follows m.total
+            if ((p - .5)*1.9 + .5 >= m.total*1.15*density) return m.base;
+            double v = clump(x,y,z,7,404)*m.total;
             for (int i = 0; i < m.accents.length; i++) { v -= m.shares[i]; if (v <= 0) return m.accents[i]; }
             return m.accents[m.accents.length-1];
         }
@@ -379,7 +437,7 @@ public record RegionalSurface(MaterialRule fallback, boolean mega, int divisor) 
         static final Mix GRAVEL = mix("gravel", "tuff",.1, "cobblestone",.07, "andesite",.06, "sand",.04);
         static final Mix SMOOTH_BASALT = mix("smooth_basalt", "basalt",.16, "tuff",.06, "calcite",.025, "amethyst_block",.002);
         static final Mix COARSE = mix("coarse_dirt", "gravel",.12, "cobblestone",.05, "dirt",.05);
-        static final Mix SNOW = mix("snow_block", "powder_snow",.015, "packed_ice",.025, "gravel",.015);
+        static final Mix SNOW = mix("snow_block", "powder_snow",.01, "packed_ice",.02, "gravel",.008);
         static final Mix FLOW = mix("blackstone", "magma_block",.35, "basalt",.2, "smooth_basalt",.08);
         static final Mix NETHER = mix("blackstone", "netherrack",.22, "basalt",.16, "magma_block",.03, "soul_soil",.04, "smooth_basalt",.05);
         static final Mix NYLIUM = mix("crimson_nylium", "netherrack",.25, "blackstone",.08, "nether_wart_block",.03);
@@ -398,8 +456,18 @@ public record RegionalSurface(MaterialRule fallback, boolean mega, int divisor) 
         // Dry washes and green river banks in dry country.
         static final Mix WADI = mix("sand", "gravel",.35, "coarse_dirt",.12, "cobblestone",.03, "smooth_sandstone",.03);
         static final Mix RED_WADI = mix("red_sand", "gravel",.3, "coarse_dirt",.12, "terracotta",.04);
+        static final Mix DUNE_GRASS = mix("grass_block", "sand",.35, "coarse_dirt",.06, "dirt",.03);
         static final Mix RIPARIAN = mix("grass_block", "mud",.12, "coarse_dirt",.06, "moss_block",.05, "rooted_dirt",.03, "clay",.02);
 
+        /**
+         * How mixed the ground is here, in broad patches: none at all (0) in about a third of
+         * the land, sparse in much of it, up to half again the usual share in the rest.
+         */
+        static double variety(int x, int z) {
+            double n = .7*TerrainDetail.noise(x/520.0, z/520.0, TerrainDetail.SEED+440)
+                + .3*TerrainDetail.noise(x/160.0, z/160.0, TerrainDetail.SEED+441);
+            return Math.clamp((n + .18)*1.75, 0, 1.6);
+        }
         static BlockState rock(BlockState rock, int x, int y, int z, boolean flat, boolean wet) {
             Mix m;
             if (rock.is(Blocks.STONE)) m = wet ? STONE_WET : STONE;
@@ -417,15 +485,38 @@ public record RegionalSurface(MaterialRule fallback, boolean mega, int divisor) 
             else if (rock.is(Blocks.COARSE_DIRT)) m = COARSE;
             else if (rock.is(Blocks.SNOW_BLOCK)) m = SNOW;
             else return rock;   // terracotta strata and authored tops stay as they are
-            BlockState b = pick(m, x, y, z, 1);
+            BlockState b = pick(m, x, y, z, m == ICE || m == SNOW ? 1 : .25 + .75*variety(x,z));
             // Loose blocks only on flat ground; cliff faces stay solid rock.
             if (!flat && (b.is(Blocks.GRAVEL) || b.is(Blocks.SAND) || b.is(Blocks.MOSS_BLOCK) || b.is(Blocks.POWDER_SNOW))) return m.base;
             return b;
         }
-        static BlockState snow(int x, int y, int z, BlockState rock) {
-            BlockState b = pick(SNOW, x, y, z, 1);
+        static BlockState snow(int x, int y, int z, BlockState rock) { return snow(x, y, z, rock, false); }
+        static BlockState snow(int x, int y, int z, BlockState rock, boolean steep) {
+            BlockState b = snowCover(x, y, z, steep, y >= 100);
             if (b.is(Blocks.GRAVEL) && white(x,y,z,405) < .5) return rock(rock, x, y, z, true, false);
             return b;
+        }
+        /**
+         * Snow as vanilla's snowy country has it: snow blocks with broad patches of powder snow
+         * (more of them in the mountains), and on mountains packed ice and ice in sheets, with
+         * streaks of packed ice down the steep faces.
+         */
+        static BlockState snowCover(int x, int y, int z, boolean steep, boolean mountain) {
+            long S = TerrainDetail.SEED;
+            if (mountain) {
+                double ice = TerrainDetail.noise(x/21.0, z/21.0, S+480) + .3*TerrainDetail.noise(x/7.0, z/7.0, S+481);
+                if (ice > .5) return Blocks.PACKED_ICE.defaultBlockState();
+                if (ice < -.6) return Blocks.ICE.defaultBlockState();
+                if (steep) {
+                    double streak = TerrainDetail.noise((.8*x+.6*z)/2.5, y/14.0, S+484);
+                    if (streak > .45) return Blocks.PACKED_ICE.defaultBlockState();
+                }
+            }
+            if (!steep) {
+                double powder = TerrainDetail.noise(x/12.0, z/12.0, S+482) + .3*TerrainDetail.noise(x/4.0, z/4.0, S+483);
+                if (powder > (mountain ? .28 : .46)) return Blocks.POWDER_SNOW.defaultBlockState();
+            }
+            return pick(SNOW, x, y, z, 1);
         }
         static BlockState cooledFlow(int x, int y, int z) { return pick(FLOW, x, y, z, 1); }
         static BlockState nether(int x, int y, int z, boolean grove) { return pick(grove ? NYLIUM : NETHER, x, y, z, 1); }

@@ -116,9 +116,20 @@ public final class TerrainMap {
         double u=.83*wx+.56*wz, v=-.56*wx+.83*wz;
         double ridge=1-Math.abs(.7*TerrainDetail.noise(u/410.0,v/410.0,TerrainDetail.SEED+91)
             +.3*TerrainDetail.noise(v/170.0,u/170.0,TerrainDetail.SEED+94));
-        double uplift=relief*(3.7*Math.max(0,normal-90)+115*Math.pow(ridge,3));
+        // Most massifs are livable: rounder ridges, gentler flanks and broad shelves. About a
+        // third stay alpine, with knife-edge crests for the views.
+        double alpine=alpine(x,z);
+        double crest=Math.pow(ridge,1.7)*.8+(Math.pow(ridge,3)-Math.pow(ridge,1.7)*.8)*alpine;
+        double uplift=relief*((2.9+.8*alpine)*Math.max(0,normal-90)+115*crest);
         double foothills=25*massif*TerrainDetail.smooth(90,145,normal);
         double high=normal+uplift+foothills;
+        if(alpine<1 && high>150){
+            // Shelves: each rise of ~45 blocks keeps a broad, nearly flat bench.
+            double step=44+10*TerrainDetail.noise(x/1100.0,z/1100.0,TerrainDetail.SEED+97);
+            double k=Math.floor((high-130)/step), f=(high-130)/step-k;
+            double shelf=130+step*(k+TerrainDetail.smooth(.5,1,f));
+            high=Math.max(normal,high+(shelf-high)*(1-alpine)*.75*TerrainDetail.smooth(150,230,high));
+        }
         // An asymptotic ceiling avoids a flat-topped clipping plane.
         if(high>850)high=850+70*(1-Math.exp(-(high-850)/70));
         return (float)high;
@@ -129,7 +140,13 @@ public final class TerrainMap {
         if(normal<=90)return normal;
         double massif=sample(massifs,x,z);
         double relief=TerrainDetail.smooth(100,170,normal)*massif;
-        return (float)(normal+relief*(3.7*(normal-90)+115*.15)+25*massif*TerrainDetail.smooth(90,145,normal));
+        double alpine=alpine(x,z);
+        return (float)(normal+relief*((2.9+.8*alpine)*(normal-90)+115*.15)+25*massif*TerrainDetail.smooth(90,145,normal));
+    }
+    /** 1 where Mega mountains stay sharp and alpine, 0 where they are softened; broad patches. */
+    static double alpine(int x,int z) {
+        return TerrainDetail.smooth(.12,.42,TerrainDetail.noise(x/3400.0,z/3400.0,TerrainDetail.SEED+95)
+            +.25*TerrainDetail.noise(x/1300.0,z/1300.0,TerrainDetail.SEED+96));
     }
     /** v0.2 sampler retained for direct comparisons. */
     public static float previousHeight(int x,int z) {

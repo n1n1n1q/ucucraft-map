@@ -98,6 +98,7 @@ public record GiantTreeFeature() implements Feature {
         if (group == null || group.giants() <= 0) return NONE;
         double chance = Math.min(1, group.giants() * (CELL / 16.0) * (CELL / 16.0));
         if (unit(hash(seed, gx, gz, 3)) >= chance) return NONE;
+        if (!roomy(map, group.id(), x, z, 56, 112, 2)) return NONE;   // giants only in a wide stand of their biome
         RandomState rs = region.getLevel().getChunkSource().randomState();
         int top = generator.getFirstOccupiedHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, region, rs);
         int floor = generator.getFirstOccupiedHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, region, rs);
@@ -131,6 +132,24 @@ public record GiantTreeFeature() implements Feature {
         Map<Long, int[]> byChunk = new HashMap<>();
         lists.forEach((k, v) -> byChunk.put(k, v.toIntArray()));
         return new Giant(x, y, z, byChunk, palette, cover);
+    }
+
+    /**
+     * Whether the biome group around (x,z) is large: rings of 12 samples at radii r1 and r2,
+     * at most {@code misses} of them in another group or over water.
+     */
+    static boolean roomy(MapBiomes map, String group, int x, int z, int r1, int r2, int misses) {
+        int bad = 0;
+        for (int ring = 0; ring < 2; ring++) {
+            int r = ring == 0 ? r1 : r2;
+            for (int i = 0; i < 12; i++) {
+                double a = (i + ring * .5) * Math.PI / 6;
+                String b = map.landBiomeAt(x + (int) Math.round(Math.cos(a) * r), z + (int) Math.round(Math.sin(a) * r));
+                TreeGroups.Group g = b == null ? null : TreeGroups.of(b);
+                if ((g == null || !g.id().equals(group)) && ++bad > misses) return false;
+            }
+        }
+        return true;
     }
 
     static boolean build(WorldGenLevel level, Giant g, int[] slice, int x0, int z0, RandomSource random) {

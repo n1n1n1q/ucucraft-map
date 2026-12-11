@@ -67,7 +67,7 @@ public final class MapClimate {
 
     // Authored region groups (indices into world_data_meta.json biome_keys).
     static boolean hard(int region){
-        return switch(region){case 11,13,14,16,20,26,29 -> true; default -> false;};
+        return switch(region){case 11,13,14,16,20,26 -> true; default -> false;};
     }
     static boolean mesa(int region){return region==8||region==12||region==21;}
     static boolean volcanic(int region){return region==19||region==22;}
@@ -149,6 +149,8 @@ public final class MapClimate {
 
         if(region==28)return LandBiome.MUSHROOM_FIELDS;
         if(coast){
+            // The northern winter reaches the waterline: snowy beaches, rocky or not.
+            if(warmth(mx,mz)<.25 && !volcanic(region))return LandBiome.SNOWY_BEACH;
             if(cliff||hard(region)||mesa(region)||volcanic(region))return LandBiome.STONY_SHORE;
             // Rocky stretches break up the beaches: long sections of stony shore, more of them on
             // rugged and cold coasts, a few on every continent.
@@ -165,10 +167,12 @@ public final class MapClimate {
         // Pyre is active and bare to the shore; dormant Kharadun is bare only above its tree line.
         if(region==22 || (region==19 && (h>135 || rugged)))return heat>.68 ? LandBiome.BADLANDS : LandBiome.STONY_PEAKS;
         // Summits above the tree line.
+        // Ice and snow only where it is really cold, or on the very highest summits of the cool
+        // belt; elsewhere bare rock on the crags and alpine meadow on the broad tops.
         if(h>188 || (h>165 && rough>.45)){
-            if(heat<.42)return rough>.35 ? LandBiome.JAGGED_PEAKS : LandBiome.FROZEN_PEAKS;
+            if(heat<.3 || (heat<.42 && h>250))return rough>.35 ? LandBiome.JAGGED_PEAKS : LandBiome.FROZEN_PEAKS;
             if(mesa(region) && heat>.58)return LandBiome.ERODED_BADLANDS;
-            return LandBiome.STONY_PEAKS;
+            return rough>.25 ? LandBiome.STONY_PEAKS : LandBiome.MEADOW;
         }
         if(region==25)return LandBiome.PALE_GARDEN;
         if(region==17 && heat>.4)return LandBiome.DARK_FOREST;
@@ -206,12 +210,13 @@ public final class MapClimate {
             if(high)return LandBiome.SNOWY_SLOPES;
             if(wet>.3 && patch>.15)return LandBiome.ICE_SPIKES;
             if(upland && wet>.1)return LandBiome.GROVE;
-            return wet>.05 ? LandBiome.SNOWY_TAIGA : LandBiome.SNOWY_PLAINS;
+            return wet>.25 ? LandBiome.SNOWY_TAIGA : LandBiome.SNOWY_PLAINS;
         }
         if(heat<.22){
             if(high)return wet>.1 && gentle ? LandBiome.GROVE : LandBiome.SNOWY_SLOPES;
             if(upland)return wet>-.15 ? LandBiome.GROVE : LandBiome.SNOWY_PLAINS;
-            return wet>-.2 ? LandBiome.SNOWY_TAIGA : LandBiome.SNOWY_PLAINS;
+            // Open snowy plains on the drier half of the subarctic lowlands.
+            return wet>.05 && patch>-.35 ? LandBiome.SNOWY_TAIGA : LandBiome.SNOWY_PLAINS;
         }
         if(heat<.32){
             if(high)return wet>0 && gentle ? LandBiome.GROVE : LandBiome.SNOWY_SLOPES;
@@ -222,15 +227,23 @@ public final class MapClimate {
         }
         if(heat<.42){
             // The autumn belt: Dappled Forest between the taiga and the deciduous forests.
-            if(high)return rugged ? LandBiome.WINDSWEPT_HILLS : wet>-.1 ? LandBiome.WINDSWEPT_FOREST : LandBiome.MEADOW;
-            if(upland && rugged)return wet>-.2 ? LandBiome.WINDSWEPT_FOREST : LandBiome.WINDSWEPT_HILLS;
+            // Where only the altitude makes it cool, windswept biomes would take vanilla snow at
+            // modest in-game heights; mountain taiga, meadow and bare rock stay snow-free there.
+            boolean temperate=warmth(mx,mz)>.42;
+            if(high)return rugged ? (temperate ? LandBiome.STONY_PEAKS : LandBiome.WINDSWEPT_HILLS)
+                : wet>-.1 ? (temperate ? LandBiome.TAIGA : LandBiome.WINDSWEPT_FOREST) : LandBiome.MEADOW;
+            if(upland && rugged)return wet>-.2 ? (temperate ? LandBiome.TAIGA : LandBiome.WINDSWEPT_FOREST)
+                : (temperate ? LandBiome.MEADOW : LandBiome.WINDSWEPT_HILLS);
             if(wet>.38 && heat<.37 && patch<-.1)return LandBiome.OLD_GROWTH_PINE_TAIGA;
             if(wet<-.35)return upland ? LandBiome.MEADOW : LandBiome.PLAINS;
             return LandBiome.DAPPLED_FOREST;
         }
         if(heat<.58){
             if(high||upland){
-                if(rugged)return wet>.05 ? LandBiome.WINDSWEPT_FOREST : wet<-.3 ? LandBiome.WINDSWEPT_GRAVELLY_HILLS : LandBiome.WINDSWEPT_HILLS;
+                // Windswept biomes take vanilla snow on high ground; on the warmer half of the
+                // belt rugged uplands are wooded or open instead, so no stray white patches.
+                if(rugged && heat<.47)return wet>.05 ? LandBiome.WINDSWEPT_FOREST : wet<-.3 ? LandBiome.WINDSWEPT_GRAVELLY_HILLS : LandBiome.WINDSWEPT_HILLS;
+                if(rugged)return wet>.05 ? LandBiome.FOREST : LandBiome.MEADOW;
                 if(patch>.28 && heat>.45)return LandBiome.CHERRY_GROVE;
                 if(wet<.15 || high)return LandBiome.MEADOW;
             }
