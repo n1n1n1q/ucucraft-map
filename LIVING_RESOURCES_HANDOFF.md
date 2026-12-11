@@ -1,6 +1,14 @@
-# Living resources handoff: region-native growth (not started)
+# Living resources handoff: region-native growth
 
-Written 2026-12-11 for the agent who will build this. Read `PROJECT_HANDOFF.md` first for the project, servers and build. Nothing in this file is implemented yet.
+Written 2026-12-11 for the agent who will build this. Read `PROJECT_HANDOFF.md` first for the project, servers and build.
+
+**Status (2026-12-11):** implemented as a Paper plugin in `ucucraft-natural-resources` (0.1.0, built and unit-tested, not yet tested in game or deployed). It reads a raster baked from the worldgen jar instead of calling the mod at runtime. See its README. The open points below were decided by the owner as follows:
+
+1. Runtime: a **Paper plugin**, like the other UCUCraft plugins. It cannot load on the Fabric map servers; the world must be served by Paper after pregeneration.
+2. Oak: configurable. Default as proposed (native to Westwood, kindred in boreal–temperate, blocked elsewhere); `plants.oak.foreign: kindred` makes it grow at kindred speed everywhere. The kindred speed (default 0.25) is configurable too.
+3. Wheat, carrots and potatoes: as proposed; mention in release notes.
+4. Mushrooms: ruled only near the surface; deeper than `surface-depth` (8) below the map surface they grow normally.
+5. Kelp: belt rule only, no native region.
 
 ## The decision
 
@@ -15,7 +23,7 @@ The owner chose the **kindred climate** rule, to be built later **as a separate 
 
 The owner did **not** choose "native only", "imported soil" or "home herds" (animals breeding only at home). Animals are out of scope unless asked.
 
-Open points to confirm with the owner before building:
+Open points as they were put to the owner (decisions in the status note above):
 
 1. **What "plugin" means.** The servers run Fabric (Loader 0.20.1, Fabric API 0.169.2+26.4) because the worldgen is a Fabric mod. A Paper or Bukkit plugin cannot run there without replacing the server and losing the generator. The practical form is a separate server-side Fabric mod (its own jar beside `sundered-sea-*.jar`), using Mixin, which Fabric Loader provides. Confirm that this is what they meant.
 2. **Oak.** The proposal gives oak saplings only to Westwood. Oak is the starter wood everywhere; consider letting oak grow at kindred speed anywhere, or treating it as native in all temperate land.
