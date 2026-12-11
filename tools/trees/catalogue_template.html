@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sundered Sea tree catalogue</title>
+<meta name="claude:search" content="A catalogue of 51 Minecraft trees for a custom world, in 17 biome groups and three sizes: regular, big and huge. Pick a biome and a tree, then drag to turn the 3D block model and scroll or pinch to zoom. A dark green field guide with a large 3D viewer, small renders as cards and notes on where and how often each tree grows.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a naturalist's field guide to a block world, calm and exact.
+   IDEA: a herbarium cabinet: pick a drawer (biome), lift out a specimen, turn it in your hands.
+   PICTURE: the live 3D specimen on its patch of ground, lit like late afternoon, filling the stage.
+   COLOUR and TYPE: deep spruce green field, moss support, poplar orange accent; Pixelify Sans titles, Inter text.
+   LAYOUT: biome rail on top, stage left with the tree, specimen cards right; stacks to one column under 900px. */
+:root{color-scheme:light dark;--bg:light-dark(#f4f6f2,#0e1712);--ink:light-dark(#13211a,#e4ede5);--soft:light-dark(#4b5d52,#9fb3a5);
+--card:light-dark(#ffffff,#16231b);--line:light-dark(#d5ddd5,#26372c);--moss:light-dark(#2f5d3a,#86c493);--acc:#e0782a;
+--sky1:light-dark(#d9e9ef,#132219);--sky2:light-dark(#f4f6f2,#0b130e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Pixelify Sans",Inter,sans-serif;font-weight:700;line-height:1.05;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,4.4vw,48px)}h2{font-size:28px}h3{font-size:17px;font-weight:500}
+header{padding:28px max(4vw,16px) 12px;display:flex;flex-wrap:wrap;gap:8px 32px;align-items:end;justify-content:space-between}
+header p{margin:0;color:var(--soft);max-width:62ch}
+nav{display:flex;gap:6px;overflow-x:auto;padding:10px max(4vw,16px) 14px;scroll-snap-type:x proximity;scrollbar-width:thin}
+nav button{flex:none;scroll-snap-align:start}
+button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:8px 14px;cursor:pointer}
+button:hover{border-color:var(--moss)}button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button[aria-pressed=true]{background:var(--moss);border-color:var(--moss);color:var(--bg)}
+main{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:20px;padding:0 max(4vw,16px) 40px;max-width:1500px;margin:0 auto}
+.stage{position:relative;border-radius:16px;overflow:hidden;background:linear-gradient(var(--sky1),var(--sky2));border:1px solid var(--line);height:min(78vh,820px);min-height:420px}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+.stage canvas:active{cursor:grabbing}
+.label{position:absolute;left:18px;top:16px;right:18px;pointer-events:none}
+.label h2{font-size:clamp(24px,3vw,34px)}.label p{margin:4px 0 0;color:var(--soft);font-size:15px}
+.tools{position:absolute;left:14px;bottom:14px;display:flex;gap:8px;flex-wrap:wrap}
+.tools button{background:color-mix(in srgb,var(--card) 88%,transparent);backdrop-filter:blur(6px);font-size:14px}
+.load{position:absolute;inset:auto 18px 70px auto;font-size:14px;color:var(--soft);background:var(--card);border-radius:8px;padding:6px 10px;border:1px solid var(--line)}
+.load[hidden]{display:none}
+.fallback{position:absolute;inset:0;display:grid;place-items:center;padding:60px 20px 20px}.fallback img{max-width:100%;max-height:100%;image-rendering:pixelated}
+aside{display:flex;flex-direction:column;gap:18px}
+.group h2{margin-bottom:6px}.group p{margin:0;color:var(--soft);font-size:15px}
+.tier h3{display:flex;justify-content:space-between;gap:12px;margin-bottom:8px}.tier h3 small{font:13px Inter,sans-serif;color:var(--soft);text-align:right}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.card{display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:6px 6px 8px;text-align:left;border-radius:12px}
+.card img{width:100%;aspect-ratio:1;object-fit:contain;image-rendering:auto}
+.card b{font-weight:600;font-size:13px;line-height:1.25}.card span{font-size:13px;color:var(--soft);white-space:nowrap}
+.card[aria-pressed=true]{background:var(--card);color:var(--ink);border:2px solid var(--acc)}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0}
+.facts div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.facts dt{font-size:13px;color:var(--soft)}.facts dd{margin:0;font:700 24px "Pixelify Sans",sans-serif;white-space:nowrap}
+.note{font-size:13px;color:var(--soft);margin:0}
+footer{padding:0 max(4vw,16px) 32px;color:var(--soft);font-size:13px;max-width:1500px;margin:0 auto}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}.stage{height:62vh;min-height:360px}}
+@media(max-width:600px){.cards{gap:6px}.card b{font-size:13px}.facts dd{font-size:20px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Trees of the Sundered Sea</h1>
+  <p>Every tree the world grows, in 17 biome groups and three sizes: regular, big and huge. Drag to turn a tree, scroll or pinch to zoom.</p>
+</header>
+<nav id="groups" aria-label="Biome groups"></nav>
+<main>
+  <section class="stage" id="stage" aria-label="3D view of the selected tree">
+    <canvas id="view"></canvas>
+    <div class="label"><h2 id="tname">Loading…</h2><p id="tsub"></p></div>
+    <div class="load" id="load" hidden></div>
+    <div class="tools">
+      <button id="spin" aria-pressed="true">Turn slowly</button>
+      <button id="person" aria-pressed="true">Player for scale</button>
+      <button id="reset">Reset view</button>
+    </div>
+  </section>
+  <aside>
+    <div class="group"><h2 id="gtitle"></h2><p id="gbiomes"></p><p id="gnow"></p></div>
+    <dl class="facts"><div><dt>Height</dt><dd id="fh"></dd></div><div><dt>Crown width</dt><dd id="fw"></dd></div><div><dt>Blocks</dt><dd id="fn"></dd></div></dl>
+    <div id="tiers"></div>
+    <p class="note">Sizes in blocks. Each giant shown is one seed: in the world every giant grows from its own seed, so no two are the same.</p>
+  </aside>
+</main>
+<footer>Sundered Sea 0.9.5. Regular and big trees replace the vanilla trees of each biome; huge trees stand on their own, built across chunks.</footer>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const GROUPS = /*DATA*/[];
+const TIERS = ["Regular", "Big", "Huge"];
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const byId = new Map(); GROUPS.forEach(g => g.tiers.forEach((t, ti) => t.trees.forEach(tr => byId.set(tr.id, {g, t, ti, tr}))));
+let current = null, store = null;
+try { store = window.localStorage; } catch (e) {}
+
+$("groups").innerHTML = GROUPS.map(g => `<button data-g="${esc(g.id)}" aria-pressed="false">${esc(g.short)}</button>`).join("");
+$("groups").addEventListener("click", e => { const b = e.target.closest("button"); if (b) go(b.dataset.g + "-2a"); });
+$("tiers").addEventListener("click", e => { const b = e.target.closest("button[data-t]"); if (b) go(b.dataset.t); });
+
+// ---------------- 3D ----------------
+const canvas = $("view");
+let renderer = null, scene, camera, controls, treeMesh = null, ground = null, figure = null, sun, fit = null;
+try {
+  renderer = new THREE.WebGLRenderer({canvas, antialias: true, alpha: true});
+  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  scene = new THREE.Scene();
+  camera = new THREE.PerspectiveCamera(35, 1, 0.5, 4000);
+  controls = new THREE.OrbitControls(camera, canvas);
+  controls.enableDamping = true; controls.dampingFactor = 0.08; controls.maxPolarAngle = Math.PI * 0.53;
+  controls.autoRotateSpeed = 0.6;
+  scene.add(new THREE.HemisphereLight(0xe8f1ff, 0x6a5a40, 0.78));
+  sun = new THREE.DirectionalLight(0xfff4e0, 0.72); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0008;
+  scene.add(sun, sun.target);
+} catch (e) { renderer = null; }
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let spin = !reduce, showPerson = true;
+$("spin").setAttribute("aria-pressed", spin);
+$("spin").onclick = () => { spin = !spin; $("spin").setAttribute("aria-pressed", spin); };
+$("person").onclick = () => { showPerson = !showPerson; $("person").setAttribute("aria-pressed", showPerson); if (figure) figure.visible = showPerson; };
+$("reset").onclick = () => frame();
+
+function size() {
+  if (!renderer) return;
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+const sizer = new ResizeObserver(size); sizer.observe(canvas);
+function loop() { requestAnimationFrame(loop); if (!renderer) return; controls.autoRotate = spin; controls.update(); renderer.render(scene, camera); }
+
+const hash = (x, y, z, s) => { let h = (x * 374761393 + y * 668265263 + z * 2147483647 + s * 144665) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+const K = (x, y, z) => ((x + 1024) * 2048 + (y + 256)) * 2048 + (z + 1024);
+const FACES = [ // dir, corners (unit cube), colour slot, shade
+  [[1,0,0],[[1,0,0],[1,1,0],[1,1,1],[1,0,1]],1,.78],[[-1,0,0],[[0,0,1],[0,1,1],[0,1,0],[0,0,0]],1,.78],
+  [[0,1,0],[[0,1,0],[0,1,1],[1,1,1],[1,1,0]],0,1],[[0,-1,0],[[0,0,0],[1,0,0],[1,0,1],[0,0,1]],1,.55],
+  [[0,0,1],[[1,0,1],[1,1,1],[0,1,1],[0,0,1]],2,.9],[[0,0,-1],[[0,0,0],[0,1,0],[1,1,0],[1,0,0]],2,.9]];
+
+function mesher() {
+  const pos = [], nor = [], col = [], c = new THREE.Color();
+  const quad = (pts, n, rgb, f) => {
+    c.setRGB(((rgb >> 16) & 255) / 255 * f, ((rgb >> 8) & 255) / 255 * f, (rgb & 255) / 255 * f);
+    for (const i of [0, 1, 2, 0, 2, 3]) { pos.push(...pts[i]); nor.push(...n); col.push(c.r, c.g, c.b); }
+  };
+  const box = (x0, y0, z0, x1, y1, z1, rgb3, f, skip) => FACES.forEach(([n, cs, slot, sh], i) => {
+    if (skip && skip(n)) return;
+    quad(cs.map(([a, b, d]) => [a ? x1 : x0, b ? y1 : y0, d ? z1 : z0]), n, rgb3[slot], sh * f);
+  });
+  const geo = () => { const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
+    g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3)); return g; };
+  return {quad, box, geo};
+}
+
+function buildTree(d) {
+  const raw = atob(d.b), bytes = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+  const dv = new DataView(bytes.buffer), n = bytes.length / 7, P = d.p, at = new Map(), list = [];
+  let top = 0, rx = 0;
+  for (let i = 0; i < n; i++) {
+    const x = dv.getInt16(i * 7, true), y = dv.getInt16(i * 7 + 2, true), z = dv.getInt16(i * 7 + 4, true), p = bytes[i * 7 + 6];
+    list.push([x, y, z, p]); if (P[p][3] !== 4) at.set(K(x, y, z), p);
+    top = Math.max(top, y + 1); rx = Math.max(rx, Math.abs(x) + 1, Math.abs(z) + 1);
+  }
+  const solid = (x, y, z) => { const p = at.get(K(x, y, z)); return p !== undefined && P[p][3] < 2; };
+  const m = mesher();
+  for (const [x, y, z, p] of list) {
+    const [t0, s1, s2, kind] = P[p], rgb = [t0, s1, s2];
+    const f = kind === 1 ? .86 + .2 * hash(x, y, z, 1) : .95 + .08 * hash(x, y, z, 2);
+    if (kind === 0 || kind === 1) m.box(x, y, z, x + 1, y + 1, z + 1, rgb, f, ([a, b, c]) => solid(x + a, y + b, z + c));
+    else if (kind === 2) m.box(x + .32, y, z + .32, x + .68, y + 1, z + .68, rgb, f * .9, ([a, b]) => b !== 0 && solid(x, y + b, z));
+    else if (kind === 3) m.box(x, y, z, x + 1, y + .14, z + 1, rgb, 1, ([a, b, c]) => b < 0 || (b === 0 && solid(x + a, y, z + c)));
+    else if (!solid(x, 0, z)) m.quad([[x, .03, z], [x, .03, z + 1], [x + 1, .03, z + 1], [x + 1, .03, z]], [0, 1, 0], t0, f);
+  }
+  // ground: a blocky disc two blocks deep
+  const g = mesher(), R = d.g[0], gt = d.g[1], gs = d.g[2], inDisc = (x, z) => Math.hypot(x + .5, z + .5) <= R + .3;
+  for (let x = -R - 1; x <= R; x++) for (let z = -R - 1; z <= R; z++) {
+    if (!inDisc(x, z)) continue;
+    if (!solid(x, 0, z)) g.quad([[x, 0, z], [x, 0, z + 1], [x + 1, 0, z + 1], [x + 1, 0, z]], [0, 1, 0], gt, .9 + .1 * hash(x, 0, z, 3));
+    for (const [n, cs, slot, sh] of FACES) if (n[1] === 0 && !inDisc(x + n[0], z + n[2]))
+      g.quad(cs.map(([a, b, c]) => [x + a, b ? 0 : -2, z + c]), n, gs, sh * (.92 + .08 * hash(x, 1, z, 4)));
+  }
+  const mat = new THREE.MeshLambertMaterial({vertexColors: true});
+  const tree = new THREE.Mesh(m.geo(), mat); tree.castShadow = true; tree.receiveShadow = true;
+  const gr = new THREE.Mesh(g.geo(), mat); gr.receiveShadow = true;
+  return {tree, gr, top, rx, R};
+}
+
+function person(R) {
+  const grp = new THREE.Group(), mk = (w, h, dd, y, c) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, dd), new THREE.MeshLambertMaterial({color: c})); b.position.y = y; b.castShadow = true; grp.add(b); };
+  mk(.5, .75, .25, .375, 0x3b4e9a); mk(.5, .75, .25, 1.125, 0x2fa8b5); mk(.5, .5, .5, 1.75, 0xc89f7c);
+  const r = Math.max(3, R - 2); grp.position.set(r * .72 + .5, 0, r * .72 + .5); return grp;
+}
+
+function frame() {
+  if (!fit || !renderer) return;
+  const {top, rx} = fit, r = Math.hypot(rx * 1.1, top / 2) + 2, dist = r / Math.sin(THREE.MathUtils.degToRad(17.5)) / Math.min(1, camera.aspect * 1.1);
+  controls.target.set(.5, top * .45, .5);
+  camera.position.set(.5 + dist * .66, top * .45 + dist * .32, .5 + dist * .68);
+  camera.near = Math.max(.3, dist / 200); camera.far = dist * 6; camera.updateProjectionMatrix();
+  controls.minDistance = 4; controls.maxDistance = dist * 2.5; controls.update();
+}
+
+const cache = new Map();
+async function fetchTree(id) {
+  const file = id.split("-")[0];               // one file per biome group holds its nine trees
+  if (cache.has(file)) return (await cache.get(file))[id];
+  const p = fetchGroup(file); cache.set(file, p);
+  try { return (await p)[id]; } catch (e) { cache.delete(file); throw e; }
+}
+async function fetchGroup(file) {
+  const res = await fetch("data/" + file + ".json");
+  if (!res.ok) throw new Error(res.status);
+  const reader = res.body && res.body.getReader ? res.body.getReader() : null;
+  let text;
+  if (reader) {
+    const parts = []; let got = 0;
+    for (;;) { const {done, value} = await reader.read(); if (done) break; parts.push(value); got += value.length; $("load").textContent = "Loading " + Math.round(got / 1024) + " KB"; }
+    text = new TextDecoder().decode(await new Blob(parts).arrayBuffer());
+  } else text = await res.text();
+  return JSON.parse(text);
+}
+
+async function show(id) {
+  const info = byId.get(id); if (!info) return;
+  if (!renderer) {   // no WebGL: show the still render instead
+    const f = document.querySelector(".fallback") || $("stage").appendChild(Object.assign(document.createElement("div"), {className: "fallback"}));
+    f.innerHTML = `<img alt="${esc(info.tr.name)}" src="img/${esc(id)}.png">`; return; }
+  $("load").hidden = false; $("load").textContent = "Loading";
+  let d;
+  try { d = await fetchTree(id); } catch (e) { $("load").textContent = "Could not load this tree"; return; }
+  if (current !== id) return;
+  for (const o of [treeMesh, ground, figure]) if (o) { scene.remove(o); o.traverse(c => { if (c.geometry) c.geometry.dispose(); }); }
+  const b = buildTree(d); treeMesh = b.tree; ground = b.gr; figure = person(b.R); figure.visible = showPerson;
+  scene.add(treeMesh, ground, figure);
+  fit = b; frame();
+  const s = Math.max(b.rx, b.top) + 8; const cam = sun.shadow.camera;
+  cam.left = cam.bottom = -s; cam.right = cam.top = s; cam.near = 1; cam.far = s * 5; cam.updateProjectionMatrix();
+  sun.position.set(s * .9, s * 1.9, s * .35); sun.target.position.set(0, b.top * .3, 0);
+  $("load").hidden = true;
+}
+
+function go(id) { if (byId.has(id)) location.hash = id; }
+function route() {
+  let id = location.hash.slice(1);
+  if (!byId.has(id)) { let saved = null; try { saved = store && store.getItem("sundered-tree-catalogue-v1"); } catch (e) {} id = byId.has(saved) ? saved : "forest-2a"; }
+  current = id; try { store && store.setItem("sundered-tree-catalogue-v1", id); } catch (e) {}
+  const {g, t, ti, tr} = byId.get(id);
+  document.querySelectorAll("#groups button").forEach(b => b.setAttribute("aria-pressed", b.dataset.g === g.id));
+  const nb = document.querySelector(`#groups button[data-g="${g.id}"]`); if (nb) nb.scrollIntoView({block: "nearest", inline: "nearest"});
+  $("gtitle").textContent = g.title; $("gbiomes").textContent = "Biomes: " + g.biomes; $("gnow").textContent = "Vanilla grew: " + g.now;
+  $("tname").textContent = tr.name; $("tsub").textContent = TIERS[ti] + " · " + g.title;
+  $("fh").textContent = tr.h; $("fw").textContent = tr.w; $("fn").textContent = tr.n.toLocaleString("en");
+  $("tiers").innerHTML = g.tiers.map((tt, i) => `<section class="tier"><h3>${TIERS[i]}<small>${esc(tt.freq)}</small></h3><div class="cards">` +
+    tt.trees.map(x => `<button class="card" data-t="${esc(x.id)}" aria-pressed="${x.id === id}"><img loading="lazy" alt="" src="img/${esc(x.id)}.png"><b>${esc(x.name)}</b><span>${x.h} × ${x.w}</span></button>`).join("") +
+    `</div></section>`).join("");
+  show(id);
+}
+addEventListener("hashchange", route);
+addEventListener("keydown", e => {
+  if (e.target.closest && e.target.closest("input,textarea")) return;
+  if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+  const ids = [...byId.keys()], i = ids.indexOf(current), j = (i + (e.key === "ArrowRight" ? 1 : -1) + ids.length) % ids.length;
+  go(ids[j]);
+});
+size(); route(); loop();
+}
+</script>
+</body>
+</html>

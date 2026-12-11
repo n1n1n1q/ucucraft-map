@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sundered Sea tree candidates</title>
+<meta name="claude:search" content="A catalogue of procedurally generated Minecraft tree designs for an authored world, one section per biome. Each biome shows regular, bigger and huge variants as isometric voxel renders with sizes and proposed frequencies. Viewers mark the candidates they like and copy the list of picks. It resembles a plant nursery catalogue or a specimen plate.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;600&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* VOICE everyday: a builder choosing trees for their world
+   IDEA a nursery catalogue: specimens in rows, each with a tag you tick
+   PICTURE the treeline of every giant, drawn at one scale, across a deep moss band
+   COLOUR moss #183327 band, white ground, ink #14211a, leaf lime #b6db61 for picks, autumn #e68e30 for size tags
+   TYPE Pixelify Sans for names and headings, Inter for text
+   LAYOUT title and picks bar over the treeline; then a section per biome with three tier rows of three cards; phones stack cards in one column */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1813);--ink:light-dark(#14211a,#e8efe2);--mute:light-dark(#4c5d52,#a9b8ad);--moss:#183327;--panel:light-dark(#eef3ea,#17241c);--line:light-dark(#d5ddd2,#26372c);--lime:#b6db61;--leaf:light-dark(#3f6b12,#b6db61);--autumn:light-dark(#a8530c,#f0a35a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.name{font-family:"Pixelify Sans",Inter,system-ui,sans-serif;font-weight:600;letter-spacing:-.01em}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.hero{background:var(--moss);color:#eef5e6;padding-bottom:0}
+.hero h1{font-size:clamp(32px,5vw,52px);line-height:1.05;margin:0 0 10px;text-wrap:balance}
+.hero p{max-width:66ch;margin:0;color:#cfe0c8}
+.tl{overflow-x:auto;margin:22px calc(-1*max(5vw,16px)) 0;padding:0 max(5vw,16px) 10px;scrollbar-color:#3d5a49 transparent}
+.tl img{height:clamp(220px,32vw,340px);width:auto;max-width:none;image-rendering:pixelated;display:block}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.bar .wrap{display:flex;gap:12px;align-items:center;padding:10px max(5vw,16px)}
+.chips{display:flex;gap:6px;overflow-x:auto;flex:1;scrollbar-width:none}
+.chips a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;padding:6px 10px;border-radius:999px;background:var(--panel)}
+.chips a:hover,.chips a:focus-visible{outline:2px solid var(--leaf)}
+button{font:inherit;cursor:pointer}
+.copy{flex:none;min-height:44px;padding:0 16px;border-radius:10px;border:0;background:var(--moss);color:#eef5e6;font-weight:600}
+:root[data-theme=dark] .copy{background:var(--lime);color:#14211a}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .copy{background:var(--lime);color:#14211a}}
+.copy:focus-visible,.pick:focus-visible{outline:3px solid var(--autumn);outline-offset:2px}
+section.g{border-bottom:1px solid var(--line)}
+.ghead{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 32px;align-items:end;margin-bottom:18px}
+.ghead h2{font-size:clamp(26px,3.4vw,36px);line-height:1.05;margin:0}
+.ghead .meta{color:var(--mute);margin:6px 0 0;max-width:70ch}
+.ghead code{font-size:13px;background:var(--panel);padding:1px 5px;border-radius:4px}
+.ghead img{image-rendering:pixelated;height:120px;width:auto;max-width:100%}
+.tier{display:grid;grid-template-columns:12em minmax(0,1fr);gap:16px;padding:16px 0;border-top:1px dashed var(--line)}
+.tier h3{font-size:20px;margin:0}
+.tier .freq{color:var(--mute);font-size:14px;margin:4px 0 0}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.card{background:var(--panel);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;border:2px solid transparent}
+.card.on{border-color:var(--leaf)}
+.pic{flex:1;display:flex;align-items:flex-end;justify-content:center;min-height:140px}
+.pic img{max-width:100%;height:auto;image-rendering:pixelated}
+.row{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.name{font-size:17px;line-height:1.15}
+.size{font-size:13px;color:var(--autumn);white-space:nowrap;font-weight:600}
+.pick{min-height:44px;min-width:44px;padding:0 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-size:14px;flex:none}
+.pick[aria-pressed=true]{background:var(--lime);border-color:var(--lime);color:#14211a;font-weight:600}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(17em,1fr));gap:24px}
+.notes h2{font-size:24px;margin:0 0 8px}
+.notes p,.notes li{color:var(--mute);margin:0 0 8px}
+.notes ul{padding-left:1.1em;margin:0}
+#picked{width:100%;min-height:7em;font:14px/1.5 ui-monospace,Menlo,monospace;border:1.5px solid var(--line);border-radius:10px;padding:10px;background:var(--panel);color:var(--ink)}
+.small{font-size:13px;color:var(--mute)}
+@media(max-width:900px){.tier{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.cards{grid-template-columns:minmax(0,1fr)}.ghead{grid-template-columns:minmax(0,1fr)}.ghead img{height:96px}.copy{padding:0 12px}}
+@media(prefers-reduced-motion:no-preference){.card{transition:border-color .15s}}
+</style>
+</head>
+<body>
+<header class="band hero">
+  <div class="wrap">
+    <h1>Sundered Sea tree candidates</h1>
+    <p>New trees for every wooded biome, in three sizes: regular trees made prettier, bigger variants, and rare huge landmarks. Tick the ones you want, then copy your picks back to me. Below: every huge tree at the same scale; the small figure is 2 blocks tall.</p>
+    <div class="tl" tabindex="0" aria-label="Every huge candidate at one scale, scroll sideways"><img src="img/giants.png" alt="A treeline of all seventeen huge tree candidates side by side, from oaks and poplars to a giant spruce and a red mushroom"></div>
+  </div>
+</header>
+<nav class="bar" aria-label="Biomes">
+  <div class="wrap">
+    <div class="chips" id="chips"></div>
+    <button class="copy" id="copy" type="button">Copy picks (0)</button>
+  </div>
+</nav>
+<main id="groups"></main>
+<section class="band" id="your-picks">
+  <div class="wrap notes">
+    <div>
+      <h2>Your picks</h2>
+      <p>Saved in this browser. Copy them, or paste this list into the chat.</p>
+      <textarea id="picked" readonly aria-label="Picked candidates"></textarea>
+      <p class="small" id="copied" role="status"></p>
+    </div>
+    <div>
+      <h2>How these are made</h2>
+      <ul>
+        <li>Each tree is grown from a short recipe in the mod: a tapering trunk, root flares, branches that fork and bend toward a set angle, and ragged leaf clusters. The same seed always grows the same tree, and the renders here come from that same code.</li>
+        <li>Only vanilla 26.4 blocks are used: logs and bark wood, leaves, vines, mangrove roots, pale hanging moss, bee nests, cocoa, leaf litter, petals, pale moss carpets and mushroom blocks.</li>
+        <li>Huge trees are rare landmarks, placed by chunk with a spacing check, so they never crowd each other or fill a whole biome.</li>
+        <li>Frequencies are proposals and easy to change. Nothing is in the game yet: picks decide what gets built.</li>
+      </ul>
+    </div>
+    <div>
+      <h2>Biomes that stay treeless</h2>
+      <p>Desert, badlands, eroded badlands, ice spikes, snowy slopes, the three peak biomes, stony shore and the beaches keep no trees, as now. The Dunesea and the volcanic regions stay bare on purpose.</p>
+      <h2>Sources</h2>
+      <p>Inspired by Tan's Huge Trees (CurseForge) and Custom Vanilla Trees (Modrinth). Both are All Rights Reserved, so nothing from them is copied: these are original recipes.</p>
+    </div>
+  </div>
+</section>
+<script>
+{
+const DATA = /*DATA*/[];
+const KEY = "sundered-tree-picks-v1";
+let picks = new Set();
+try { picks = new Set(JSON.parse(localStorage.getItem(KEY) || "[]")); } catch (e) {}
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const byKey = {};
+document.getElementById("chips").innerHTML = DATA.map(g => `<a href="#${esc(g.id)}">${esc(g.title.split(/[,&]/)[0].trim())}</a>`).join("");
+document.getElementById("groups").innerHTML = DATA.map(g => `
+<section class="band g" id="${esc(g.id)}"><div class="wrap">
+  <div class="ghead">
+    <div><h2>${esc(g.title)}</h2>
+    <p class="meta">Biomes: ${g.biomes.split(", ").map(b => `<code>${esc(b)}</code>`).join(" ")}. Now: ${esc(g.now)}</p></div>
+    <img src="img/${esc(g.id)}_lineup.png" alt="Regular, big and huge ${esc(g.title)} trees at one scale" loading="lazy">
+  </div>
+  ${g.tiers.map(t => `<div class="tier">
+    <div><h3>${esc(t.label)}</h3><p class="freq">${esc(t.freq)}</p></div>
+    <div class="cards">${t.cards.map((c, i) => { byKey[c.key] = `${g.title}: ${t.label} ${"ABC"[i]}, ${c.name}`; return `
+      <div class="card${picks.has(c.key) ? " on" : ""}" data-k="${esc(c.key)}">
+        <div class="pic"><img src="${esc(c.file)}" alt="${esc(c.name)}, ${c.h} blocks tall" loading="lazy"></div>
+        <div class="row"><span class="name">${"ABC"[i]} · ${esc(c.name)}</span></div>
+        <div class="row"><span class="size">${c.h} tall · ${c.w} wide</span>
+          <button class="pick" type="button" id="pick-${esc(c.key)}" aria-pressed="${picks.has(c.key)}">${picks.has(c.key) ? "Picked" : "Pick"}</button></div>
+      </div>`; }).join("")}</div>
+  </div>`).join("")}
+</div></section>`).join("");
+
+const list = () => [...picks].filter(k => byKey[k]).sort().map(k => `${k}  ${byKey[k]}`).join("\n");
+const sync = () => {
+  const n = [...picks].filter(k => byKey[k]).length;
+  document.getElementById("copy").textContent = `Copy picks (${n})`;
+  document.getElementById("picked").value = n ? list() : "Nothing picked yet.";
+  try { localStorage.setItem(KEY, JSON.stringify([...picks])); } catch (e) {}
+};
+document.getElementById("groups").addEventListener("click", e => {
+  const b = e.target.closest(".pick"); if (!b) return;
+  const card = b.closest(".card"), k = card.dataset.k;
+  if (picks.has(k)) picks.delete(k); else picks.add(k);
+  const on = picks.has(k);
+  card.classList.toggle("on", on); b.setAttribute("aria-pressed", on); b.textContent = on ? "Picked" : "Pick";
+  sync();
+});
+document.getElementById("copy").addEventListener("click", async () => {
+  const msg = document.getElementById("copied");
+  if (!picks.size) { msg.textContent = "Pick some trees first."; document.getElementById("your-picks").scrollIntoView(); return; }
+  try { await navigator.clipboard.writeText(list()); msg.textContent = "Copied. Paste it into the chat."; }
+  catch (e) { msg.textContent = "Copy was blocked here: select the list above and copy it by hand."; }
+  document.getElementById("your-picks").scrollIntoView();
+});
+sync();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+.venv/
+.DS_Store
+
+# Build outputs, local servers and maps (worlds, credentials), published pages
+build/
+dist/
+mod/build/
+mod/build-*/
+logs/
+
+# Scratch images
+issue.png
+noise_example.png
+volcano.png
