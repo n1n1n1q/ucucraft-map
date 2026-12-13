@@ -8,6 +8,17 @@ All 160 earlier mobs keep their IDs, pools and traits but have new opaque bodies
 
 **Pirates are built and tested locally but not live.** The Black Sails pool adds ten mobs (193 in total), and pirate ships with cannons chase, shell and board players' BlockShips vessels. The plan of a raid is in `REGIONAL_VARIANTS.md` in the plugin checkout, and the requirements for a new mob are in `MOB_DESIGN.md`.
 
+**The next update is also built and tested locally, not committed and not live.** It brings the total to 311 mobs.
+
+- 41 cave mobs, among them seven salamanders. 15 endermen. 32 ordinary mobs in other clothes.
+- Every mob has a `spawn` clip and a pause while it plays. Every hunter has a `chase` clip. Crabs strike with hinged claws.
+- 35 creatures with a body of their own: newts, tortoises, golems, sporelings, mimics, snapping plants, antlions, the Dune Borer, two wasps, two imps and the Cliff Harpy. Oleh asked to cut the rest: bull animals, the Horizon and Breakwater Ox, three borers, the Cinder Wasp, the Crimson Harpy and all skulls. The two oxen are on live. Ones already standing there turn into an ordinary husk and drowned.
+- 157 mobs have special moves (`Moves.java`). Banner carriers strengthen others nearby.
+- Each mob gets its own size within the range of its land, and zombies, skeletons and golems come in several builds (`art/builds.py`). Mountain people are short and stocky, not tall, which differs from Oleh's first guess.
+- Every regional creeper has its own fuse (`art/fuses.py`), some with flashes and rising light.
+- Glowing mobs light the blocks around them, for each viewer only.
+- Fixed for all mobs: legs froze while a mob aimed or attacked, and heads lagged behind the body at the start of a clip. Live still has both bugs.
+
 The `dist` and `build` paths below are local build output and are not in Git.
 
 - [Field guide](dist/sea-mobs/field-guide.html) shows the real models, textures and clips. [Screenshots from the game](dist/sea-mobs/in-game.png).
@@ -25,20 +36,27 @@ Regular Minecraft bodies painted in theme colors, smooth enough to pass for an o
 - Every land mob and elemental was photographed in the real 26.4 client. Sea creatures were seen there too, some only partly because they are large.
 - Natural sea encounters, steering around a boat, shark bites, elemental throws and death clips were observed in game. Two runs of 60 fights to the death left no stray models.
 - A player without the pack gets no custom model when `model-pack.url` is set.
-
+- The 278-mob build: strict parser, Gradle, Java and Python tests pass, and `ucm test check` finds 278 of 278 models. Spawns, chases, claw attacks, moving light, carried blocks and deaths were filmed in the real client. `dist/sea-mobs/new-mobs-demo.mp4` shows them.
+- The 311-mob build passes the same checks, and `ucm test check` finds 311 of 311. Moves, fuses, golems and builds were filmed in the real client.
+- Clothed mobs kept their look through a chunk unload and a restart. 120 mobs near one player cost about 0.6 ms per tick.
+- A sloop raid on the rehearsal server with all plugins chased, fired and boarded without exceptions.
 - A rehearsal on live's Paper build 64 with its Weather, Countries, Natural Resources, Items, Skills, Utils, WorldEvents and BlockShips jars had no exceptions. All 13 sandstorm species appeared during a Weather sandstorm and faded after it.
 - On live after the restart: `bmob validate` 0 problems, `ucm test check` and `ucm test verify` 183 of 183, no errors in the log, and the served client pack matches the published file.
 
 ## Not verified
 
+- Server cost of many creatures using special moves at once.
 - Nobody has looked at the mobs with a real client on the live server yet.
 - Pirate raids with real people aboard. They were tested with a scripted player.
-- Several players at once. Each model is made of display entities.
+- Several players at once. Each model is made of display entities, and light blocks are sent to each player.
+- The new mobs spawning in the real map's caves over a long session.
 - Phantom-style petrel dives and serpent rams in a real storm.
 
 ## Traps
 
 - BetterModel owns the death clip. `Bodies.death` must clear other clips first or the model stays behind as a statue.
+- The model rides on the hidden mob. A sudden change of the mob's scale makes the model sink for a few frames. See `Bodies.grow`.
+- A child bone with no key in a clip can start late. `core.py` adds the keys.
 - `Model: ''` in the YAML must stay explicitly empty.
 - BetterModel's generated pack declares formats up to 97. Minecraft 26.4 needs `min_format` and `max_format` of `[104, 0]`. `build/mob-work/pack.sh` shows the rewrite.
 
@@ -52,6 +70,8 @@ Regular Minecraft bodies painted in theme colors, smooth enough to pass for an o
 | `check.sh` | Draw, strict parse, compile and test. Set `ART_PYTHON` to a Python with numpy and Pillow. |
 | `redeploy.sh`, `rejoin.sh` | Rebuild and start the local server in `paper-test`, then the offline test client |
 | `stage.py`, `album.py`, `sea.py`, `burst.py`, `deaths.py`, `voyage.py` | Photograph and exercise mobs in game |
+| `again.sh` | Redeploy to `paper-test`, wait and rejoin the client |
+| `reel.py`, `cave.py` | Film short scenes and photograph mobs in a dark cave |
 | `package.py` | Write `dist/sea-mobs` |
 
 Backups from before the redesign are `pre-redesign-ucucraft-mobs.tgz` and `pre-redesign-dist.tgz`.
