@@ -4,7 +4,9 @@
 
 **The redesign has been live since 13 December 2026, 12:53 UTC.** The plugin source is on the `mob-redesign` branch of ucucraft-mobs.
 
-All 160 earlier mobs keep their IDs, pools and traits but have new opaque bodies, textures and animations. There are 23 new mobs: nine elementals, the Cask Hermit and 13 sea creatures. The total is 183.
+All 160 earlier mobs keep their IDs, pools and traits but have new opaque bodies, textures and animations. There are 23 new mobs: nine elementals, the Cask Hermit and 13 sea creatures. The total on live is 183.
+
+**Pirates are built and tested locally but not live.** The Black Sails pool adds ten mobs (193 in total), and pirate ships with cannons chase, shell and board players' BlockShips vessels. The plan of a raid is in `REGIONAL_VARIANTS.md` in the plugin checkout, and the requirements for a new mob are in `MOB_DESIGN.md`.
 
 The `dist` and `build` paths below are local build output and are not in Git.
 
@@ -30,7 +32,7 @@ Regular Minecraft bodies painted in theme colors, smooth enough to pass for an o
 ## Not verified
 
 - Nobody has looked at the mobs with a real client on the live server yet.
-- Sea creatures beside a BlockShips ship. They steer by water blocks and player position, so they may swim through a hull made of display entities.
+- Pirate raids with real people aboard. They were tested with a scripted player.
 - Several players at once. Each model is made of display entities.
 - Phantom-style petrel dives and serpent rams in a real storm.
 
