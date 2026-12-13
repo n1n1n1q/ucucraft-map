@@ -43,7 +43,7 @@ The ship rules use named eras under `blockships.eras` in Countries config. The l
 
 ## Encounters and regional finds
 
-Natural hostile mobs and MythicMobs use the average score of players within 80 blocks when they spawn. A country contributes up to 40 points across its eight eras. Equipped gear contributes up to 60, split evenly between the stronger held weapon and the average of four armor slots. Empty slots count as zero. Rose gold sits between iron and diamond. Playtime has zero weight in the default preset.
+Natural hostile mobs and BetterMob encounters use the average score of players within 80 blocks when they spawn. A country contributes up to 40 points across its eight eras. Equipped gear contributes up to 60, split evenly between the stronger held weapon and the average of four armor slots. Empty slots count as zero. Rose gold sits between iron and diamond. Playtime has zero weight in the default preset.
 
 | Spawn score | Maximum health | Melee attack attribute | Movement speed |
 |---|---:|---:|---:|
@@ -56,7 +56,7 @@ An Iron Age player in full iron with an iron sword scores about 59. A Diamond Ag
 
 On a player kill, a regional variant rolls at most one bonus find. At score 0 the chances are 12% for 1–3 local supplies, 3.5% for a trim template, and 0.8% for a profession scroll. Odds increase linearly to twice those rates at score 100. These are rates **per variant**. By default 18% of eligible natural spawns receive a variant. A spawner kill does not roll the regional table. Swarm kills use their own reward table and the same difficulty multiplier. [Mob settings](../ucucraft-mobs/src/main/resources/config.yml)
 
-Glacier has sparse copper, so its variants can drop raw copper. Wreckers and Heartland have no base lapis deposits, so their variants can carry lapis. Wreckers divers also carry the Salvager template for Looting, while Heartland variants carry Spire for Sharpness. These local finds support enchanting and trade. Vault alternatives provide a predictable progression route even when a rare drop never appears. For the mob pools and all regional finds, see the [field guide](../ucucraft-mobs/REGIONAL_VARIANTS.md). Matching uses the spawn biome and species. The map's province boundaries serve as the economic design reference.
+Glacier has sparse copper, so its variants can drop raw copper. Wreckers and Heartland have no base lapis deposits, so their variants can carry lapis. Wreckers divers also carry the Salvager template for Looting, while Heartland variants carry Spire for Sharpness. These local finds support enchanting and trade. Vault alternatives provide a predictable progression route even when a rare drop never appears. For the mob pools and all regional finds, see the [field guide](../ucucraft-mobs/REGIONAL_VARIANTS.md). Matching uses the map region and species with a biome fallback.
 
 ## Building a sword with trims
 
@@ -72,6 +72,6 @@ Login chat lists each running world event, its remaining time when timed, and th
 
 ## Installing on an existing world
 
-Use Paper 26.4 and Java 25. The current plugin build targets Paper build 61 (alpha). Replace all seven plugin jars and install the 26.4 Countries datapack and Items resource pack. Mobs uses MythicMobs 5.14.1 snapshot build 54, which includes its Minecraft 26.4 adapter. Utils uses the optional Simple Voice Chat API 2.6.27.
+Use Paper 26.4 and Java 25. The current plugin build targets Paper build 61 (alpha). Replace all seven plugin jars and install the 26.4 Countries datapack and Items resource pack. Mobs requires Git builds of BetterMob and BetterModel plus the [server content and client pack](../ucucraft-mobs/README.md). Utils uses the optional Simple Voice Chat API 2.6.27.
 
 Countries automatically recognizes and upgrades untouched versions of the two previous stock era presets. Custom era files are preserved. To adopt the new ladder from a custom layout, set `settings.legacy-era-order` to the IDs in the **old** numeric order before first loading numeric-only saves with the new preset. New saves include stable era IDs. On an existing Mobs installation, set `difficulty.metrics.era.scale` to 7 for the eight-era ladder. The optional Countries Titles adapter requires the separate Titles checkout at build time.
