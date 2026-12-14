@@ -78,7 +78,7 @@ public record GiantTreeFeature() implements Feature {
 
     /** The giant of a grid cell, or NONE; computed once per cell and cached. */
     static Giant giant(WorldGenRegion region, ChunkGenerator generator, MapBiomes map, long seed, int gx, int gz) {
-        long key = chunkKey(gx, gz) ^ seed * 31;
+        long key = chunkKey(gx, gz) ^ seed * 31 ^ (map.divisor() * 2L + (map.mega() ? 1 : 0)) * 0x9e3779b97f4a7c15L;
         if (Boolean.FALSE.equals(DECIDED.get(key))) return NONE;
         Giant cached = BUILT.get(key);
         if (cached != null) return cached;
@@ -98,7 +98,7 @@ public record GiantTreeFeature() implements Feature {
         if (group == null || group.giants() <= 0) return NONE;
         double chance = Math.min(1, group.giants() * (CELL / 16.0) * (CELL / 16.0));
         if (unit(hash(seed, gx, gz, 3)) >= chance) return NONE;
-        if (!roomy(map, group.id(), x, z, 56, 112, 2)) return NONE;   // giants only in a wide stand of their biome
+        if (!roomy(map, group.id(), x, z, 72, 160, 2)) return NONE;   // giants only in a wide stand of their biome
         RandomState rs = region.getLevel().getChunkSource().randomState();
         int top = generator.getFirstOccupiedHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, region, rs);
         int floor = generator.getFirstOccupiedHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, region, rs);
@@ -136,20 +136,29 @@ public record GiantTreeFeature() implements Feature {
 
     /**
      * Whether the biome group around (x,z) is large: rings of 12 samples at radii r1 and r2,
-     * at most {@code misses} of them in another group or over water.
+     * all on forest-capable land and at most {@code misses} of them in another group.
      */
     static boolean roomy(MapBiomes map, String group, int x, int z, int r1, int r2, int misses) {
+        if (!forestGround(map,x,z)) return false;
         int bad = 0;
         for (int ring = 0; ring < 2; ring++) {
             int r = ring == 0 ? r1 : r2;
             for (int i = 0; i < 12; i++) {
                 double a = (i + ring * .5) * Math.PI / 6;
-                String b = map.landBiomeAt(x + (int) Math.round(Math.cos(a) * r), z + (int) Math.round(Math.sin(a) * r));
-                TreeGroups.Group g = b == null ? null : TreeGroups.of(b);
+                int px = x + (int) Math.round(Math.cos(a) * r), pz = z + (int) Math.round(Math.sin(a) * r);
+                String b = map.landBiomeAt(px,pz);
+                if (b == null || !forestGround(map,px,pz)) return false;
+                TreeGroups.Group g = TreeGroups.of(b);
                 if ((g == null || !g.id().equals(group)) && ++bad > misses) return false;
             }
         }
         return true;
+    }
+
+    private static boolean forestGround(MapBiomes map, int x, int z) {
+        int d = map.divisor();
+        int r = TerrainMap.biome(MapLayout.mapX(x,z,d),MapLayout.mapZ(x,z,d));
+        return !MapClimate.hard(r) && r != 17 && r != 24 && r != 31 && r != 22;
     }
 
     static boolean build(WorldGenLevel level, Giant g, int[] slice, int x0, int z0, RandomSource random) {

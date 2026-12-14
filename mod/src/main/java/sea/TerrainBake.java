@@ -28,8 +28,15 @@ public final class TerrainBake {
             for(int i=0;i<N;i++) {
                 int biome=Byte.toUnsignedInt(biomeIds[i]);
                 if(i%W<TerrainBakeExtension.SOURCE_WIDTH)base[i]=PlateTerrain.elevation(i%W,i/W,base[i]);
+                int mx=TerrainMap.X0+16*(i%W)+8, mz=TerrainMap.Z0+16*(i/W)+8;
+                // Break down Kharadun's old caldera into uneven ridges above the spring valley.
+                if(biome==19 && base[i]>100){
+                    double erosion=1-TerrainDetail.smooth(950,1850,Math.hypot(mx-12536,mz+440));
+                    base[i]-=(base[i]-100)*erosion*(.55+.24*TerrainDetail.noise(mx/340.,mz/540.,1290));
+                }
                 terrain[i]=base[i];
                 double latitude=(double)(i/W)/(H-1)+.045*TerrainDetail.noise((i%W)/110.,(i/W)/110.,793);
+                latitude=Math.max(latitude,.55*MapClimate.mushroomShelter(mx,mz));
                 oceanIds[i]=(byte)Math.clamp((int)(latitude*5),0,4);
                 flow[i]=switch(biome) {case 8,9,12,19,21,22 -> .35f;case 1,3,4,17,23,27 -> 1.4f;default -> 1f;};
             }
@@ -126,12 +133,14 @@ public final class TerrainBake {
             water[i]=base[i]<=62.5f;
         }
         float[] waterDistance=TerrainBakeRivers.seaDistance(W,H,water);
+        // Small tidal cuts running alongside a shipping channel strand thin sand ridges.
+        float[] riverDistance=TerrainBakeRivers.seaDistance(W,H,channel);
         boolean[] tidal=new boolean[N];
         float[] beds=base.clone();
         int riverCells=0, reefCells=0, washCells=0;
         for(int k=0;k<count;k++) {
             int i=order[k], p=parent[i];
-            if(flow[i]<80 || filled[i]>90 || noRiver[i] || (p>=0 && !tidal[p]))continue;
+            if(flow[i]<80 || riverDistance[i]<8 || filled[i]>90 || noRiver[i] || (p>=0 && !tidal[p]))continue;
             tidal[i]=true;
             // A short wet mouth, then a dry wash with a sand and gravel floor above sea level.
             boolean wash=dry[i] && waterDistance[i]>5;
@@ -155,7 +164,7 @@ public final class TerrainBake {
                 if(beds[j]<62.5) oceanIds[j]=5;
             }
         }
-        gradeShore(beds);
+        gradeShore(beds,biomeIds,oceanIds,channel);
         try(var out=new DataOutputStream(new BufferedOutputStream(Files.newOutputStream(input)))) {
             out.writeInt(0x53534542);out.writeInt(W);out.writeInt(H);
             for(int i=0;i<N;i++) {
@@ -179,23 +188,28 @@ public final class TerrainBake {
     }
     // Limit the slope near a land/water crossing. Two distance-transform passes
     // propagate a coastal ramp inland and offshore while retaining deep basins.
-    private static void gradeShore(float[] beds) {
-        float[] distance=new float[N];
-        Arrays.fill(distance,Float.POSITIVE_INFINITY);
+    private static void gradeShore(float[] beds, byte[] regions, byte[] oceans, boolean[] channel) {
+        boolean[] edge=new boolean[N], sea=new boolean[N];
         for(int i=0;i<N;i++) {
-            if(i%W>0 && (beds[i]>=62.5)!=(beds[i-1]>=62.5))distance[i]=distance[i-1]=.5f;
-            if(i>=W && (beds[i]>=62.5)!=(beds[i-W]>=62.5))distance[i]=distance[i-W]=.5f;
+            sea[i]=beds[i]<62.5 && oceans[i]!=5;
+            if(i%W>0 && (beds[i]>=62.5)!=(beds[i-1]>=62.5))edge[i]=edge[i-1]=true;
+            if(i>=W && (beds[i]>=62.5)!=(beds[i-W]>=62.5))edge[i]=edge[i-W]=true;
         }
+        float[] distance=TerrainBakeRivers.seaDistance(W,H,edge);
+        float[] coast=TerrainBakeRivers.seaDistance(W,H,sea);
         for(int i=0;i<N;i++) {
-            if(i%W>0)distance[i]=Math.min(distance[i],distance[i-1]+1);
-            if(i>=W)distance[i]=Math.min(distance[i],distance[i-W]+1);
-        }
-        for(int i=N-1;i>=0;i--) {
-            if(i%W<W-1)distance[i]=Math.min(distance[i],distance[i+1]+1);
-            if(i+W<N)distance[i]=Math.min(distance[i],distance[i+W]+1);
-            float d=distance[i];
-            if(beds[i]>=62.5)beds[i]=Math.clamp(beds[i],63,63+2*d+.24f*d*d);
-            else beds[i]=Math.max(beds[i],62-2*d-.24f*d*d);
+            float d=distance[i]+.5f;
+            if(beds[i]<62.5){
+                if(!channel[i])beds[i]=Math.max(beds[i],62-2*d-.24f*d*d);
+                continue;
+            }
+            beds[i]=Math.clamp(beds[i],63,63+2*d+.24f*d*d);
+            int r=regions[i];
+            if(coast[i]>10 || coast[i]>d+1 || r==9 || r==24 || r==28 || MapClimate.volcanic(r))continue;
+            int mx=TerrainMap.X0+16*(i%W)+8, mz=TerrainMap.Z0+16*(i/W)+8;
+            double crags=MapClimate.rockiness(mx,mz)+(MapClimate.hard(r) || MapClimate.mesa(r) ? .52 : 0);
+            double rise=TerrainDetail.smooth(.28,.7,crags)*(29+9*TerrainDetail.noise(mx/170.,mz/170.,1302));
+            beds[i]+=rise*TerrainDetail.smooth(0,2,coast[i])*(1-TerrainDetail.smooth(2,10,coast[i]));
         }
     }
     private static int transport(int a,int b,float[] base,float[] h,float[] protect) {

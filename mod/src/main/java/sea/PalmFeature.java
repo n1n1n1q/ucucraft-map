@@ -54,7 +54,7 @@ public record PalmFeature() implements Feature {
         }
         if (random.nextDouble() >= chance) return false;
 
-        int tier = random.nextDouble() < .3 ? 1 : random.nextDouble() < .1 ? 2 : 0;
+        int tier = biome.equals("beach") ? 0 : random.nextDouble() < .3 ? 1 : random.nextDouble() < .1 ? 2 : 0;
         TreeVoxels t = TreeSpecies.grow(TreeSpecies.Species.PALM, tier, random.nextInt(3), random.nextLong(), false);
         if (!TreeFeature.roomForTrunk(level, origin, t)) return false;
         TreeFeature.write(level, origin, t, random);

@@ -34,6 +34,7 @@ final class TerrainBakeRivers {
         boolean[] sea = sea(w, h, base);
         float[] shore = seaDistance(w, h, sea);
         boolean[] channel = new boolean[w * h];
+        float[] original = base.clone();
         List<boolean[]> own = new ArrayList<>();
         for (Route r : ROUTES) {
             int a = snap(w, h, base, sea, r.x0, r.z0), b = snap(w, h, base, sea, r.x1, r.z1);
@@ -41,7 +42,7 @@ final class TerrainBakeRivers {
             int[] path = route(w, h, base, protect, sea, shore, a, b);
             double[][] course = smooth(path, w);
             boolean[] mine = new boolean[w * h];
-            int cells = stamp(w, h, base, channel, mine, course, r.radius);
+            int cells = stamp(w, h, base, original, channel, mine, course, r.radius);
             own.add(mine);
             System.out.println("Great river " + r.name + ": " + path.length + " steps, " + cells + " channel cells");
         }
@@ -52,7 +53,7 @@ final class TerrainBakeRivers {
             double sx = 0, sz = 0; int n = 0;
             for (int i = 0; i < a.length; i++) if (a[i] && b[i]) { sx += i % w; sz += i / w; n++; }
             if (n == 0) continue;
-            int cells = lake(w, h, base, channel, sx / n, sz / n, 11);
+            int cells = lake(w, h, base, channel, sx / n, sz / n, 18);
             System.out.printf(Locale.ROOT, "Confluence lake %s x %s at cell %.0f,%.0f: %d lake cells%n",
                 ROUTES[p].name, ROUTES[q].name, sx / n, sz / n, cells);
         }
@@ -61,12 +62,12 @@ final class TerrainBakeRivers {
 
     /** An irregular lake with a flat ~9-block-deep floor, shelving banks and lowered shores. */
     private static int lake(int w, int h, float[] base, boolean[] channel, double cx, double cz, double radius) {
-        int cells = 0, reach = (int) Math.ceil(radius * 1.35 + 8);
+        int cells = 0, reach = (int) Math.ceil(radius * 1.7 + 8);
         for (int dz = -reach; dz <= reach; dz++) for (int dx = -reach; dx <= reach; dx++) {
             int x = (int) Math.round(cx) + dx, z = (int) Math.round(cz) + dz;
             if (x < 0 || z < 0 || x >= w || z >= h) continue;
             int j = z * w + x;
-            double d = Math.hypot(x - cx, z - cz), ang = Math.atan2(z - cz, x - cx);
+            double d = Math.hypot(.83 * (x - cx) + .27 * (z - cz), 1.13 * (z - cz)), ang = Math.atan2(z - cz, x - cx);
             double r = radius * (1 + .22 * TerrainDetail.noise(Math.cos(ang) * 1.7 + 3, Math.sin(ang) * 1.7 - 5, 1210)
                 + .08 * TerrainDetail.noise(Math.cos(ang) * 4.5 - 1, Math.sin(ang) * 4.5 + 2, 1211));
             double shoulder = r + 8;
@@ -188,21 +189,23 @@ final class TerrainBakeRivers {
 
     /** Moving-average course in cell coordinates, so the channel curves instead of stepping. */
     private static double[][] smooth(int[] path, int w) {
-        int n = path.length, win = 7;
+        int n = path.length, win = 13;
         double[][] out = new double[n][2];
         for (int i = 0; i < n; i++) {
             double sx = 0, sz = 0; int c = 0;
             for (int k = Math.max(0, i - win); k <= Math.min(n - 1, i + win); k++) { sx += path[k] % w; sz += path[k] / w; c++; }
-            out[i][0] = sx / c; out[i][1] = sz / c;
+            // Bend even a long diagonal least-cost segment. Ease to the actual mouth
+            // rather than joining a truncated moving average with a straight jump.
+            double bend = TerrainDetail.smooth(0, 24, Math.min(i,n-1-i));
+            double x = sx/c, z = sz/c;
+            out[i][0] = (1-bend)*(path[i]%w) + bend*(x + 8*TerrainDetail.noise(x/31,z/31,1231));
+            out[i][1] = (1-bend)*(path[i]/w) + bend*(z + 8*TerrainDetail.noise(x/31,z/31,1232));
         }
-        // Keep the mouths on the coast.
-        out[0][0] = path[0] % w; out[0][1] = path[0] / w;
-        out[n - 1][0] = path[n - 1] % w; out[n - 1][1] = path[n - 1] / w;
         return out;
     }
 
     /** Deep channel, gentle inner banks and lowered shoulders; only ever lowers the land. */
-    private static int stamp(int w, int h, float[] base, boolean[] channel, boolean[] own, double[][] course, double radius) {
+    private static int stamp(int w, int h, float[] base, float[] original, boolean[] channel, boolean[] own, double[][] course, double radius) {
         int cells = 0;
         double shoulder = radius + 7;
         for (int i = 0; i + 1 < course.length; i++) {
@@ -226,9 +229,9 @@ final class TerrainBakeRivers {
                         if (!channel[j]) { channel[j] = true; cells++; }
                         own[j] = true;
                     } else {
-                        // Walkable banks: land near the river comes down toward the waterline.
+                        // Overlapping stamps must grade from the original hillside each time.
                         double u = (d - r) / (shoulder - r);
-                        target = (float) (63.2 + (base[j] - 63.2) * Math.pow(u, 1.3));
+                        target = (float) (63.2 + (original[j] - 63.2) * Math.pow(u, 1.3));
                     }
                     if (target < base[j]) base[j] = target;
                 }
