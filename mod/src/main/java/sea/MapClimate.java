@@ -69,6 +69,9 @@ public final class MapClimate {
     static boolean hard(int region){
         return switch(region){case 11,13,14,16,20,26 -> true; default -> false;};
     }
+    static double rockiness(int mx,int mz){
+        return TerrainDetail.noise(mx/1600.,mz/1600.,1300)+.45*TerrainDetail.noise(mx/450.,mz/450.,1301);
+    }
     static boolean mesa(int region){return region==8||region==12||region==21;}
     static boolean volcanic(int region){return region==19||region==22;}
     static boolean glacial(int region){return region==5||region==30;}
@@ -107,8 +110,17 @@ public final class MapClimate {
     }
     /** Latitude temperature, before altitude: 0 at the north edge, 1 at the south edge. */
     public static double warmth(int mx,int mz){
-        return (mz-(double)TerrainMap.Z0)/(TerrainMap.HEIGHT*16)
+        double latitude = (mz-(double)TerrainMap.Z0)/(TerrainMap.HEIGHT*16)
             +.045*TerrainDetail.noise(mx/1760.,mz/1760.,803);
+        return latitude + (.55 - latitude) * mushroomShelter(mx,mz);
+    }
+    // Rounded envelope around the entire Mooshroom archipelago, including its offshore
+    // skerries. Pure map coordinates so the offline ocean bake and runtime agree.
+    static double mushroomShelter(int mx,int mz){
+        double dx=Math.max(0,Math.abs(mx-13952)-1300);
+        double dz=Math.max(0,Math.abs(mz+9896)-850);
+        if(dx>780 || dz>780)return 0;
+        return 1-TerrainDetail.smooth(420,780,Math.hypot(dx,dz));
     }
     public static double heat(int mx,int mz,float altitude){
         return warmth(mx,mz)+.02*TerrainDetail.noise(mx/310.,mz/310.,807)-Math.max(0,altitude-95)/900.;
@@ -148,13 +160,17 @@ public final class MapClimate {
         boolean rugged=rough>.3;
 
         if(region==28)return LandBiome.MUSHROOM_FIELDS;
+        if(region==24)return LandBiome.BEACH;
+        if(region==17 && !coast)return LandBiome.DARK_FOREST;
+        // Keep a continuous dune field across the ridges. Only real river banks go green.
+        if(region==9 && !coast)return LandBiome.DESERT;
         if(coast){
             // The northern winter reaches the waterline: snowy beaches, rocky or not.
             if(warmth(mx,mz)<.25 && !volcanic(region))return LandBiome.SNOWY_BEACH;
             if(cliff||hard(region)||mesa(region)||volcanic(region))return LandBiome.STONY_SHORE;
             // Rocky stretches break up the beaches: long sections of stony shore, more of them on
             // rugged and cold coasts, a few on every continent.
-            double rocky=TerrainDetail.noise(mx/1600.,mz/1600.,1300)+.45*TerrainDetail.noise(mx/450.,mz/450.,1301)
+            double rocky=rockiness(mx,mz)
                 +(rough>.2?.3:0)+(heat<.35?.15:0);
             if(rocky>.28)return LandBiome.STONY_SHORE;
             if(heat<.22)return LandBiome.SNOWY_BEACH;
@@ -165,7 +181,8 @@ public final class MapClimate {
         if(region==19 && Geothermal.inField(mx,mz))return LandBiome.STONY_PEAKS;
         // Volcanic ground stays bare and free of snow: warm stony slopes, hot ash in the south.
         // Pyre is active and bare to the shore; dormant Kharadun is bare only above its tree line.
-        if(region==22 || (region==19 && (h>135 || rugged)))return heat>.68 ? LandBiome.BADLANDS : LandBiome.STONY_PEAKS;
+        if(region==19 && (h>155 || rugged))return LandBiome.STONY_PEAKS;
+        if(region==22)return heat>.68 ? LandBiome.BADLANDS : LandBiome.STONY_PEAKS;
         // Summits above the tree line.
         // Ice and snow only where it is really cold, or on the very highest summits of the cool
         // belt; elsewhere bare rock on the crags and alpine meadow on the broad tops.
@@ -175,9 +192,7 @@ public final class MapClimate {
             return rough>.25 ? LandBiome.STONY_PEAKS : LandBiome.MEADOW;
         }
         if(region==25)return LandBiome.PALE_GARDEN;
-        if(region==17 && heat>.4)return LandBiome.DARK_FOREST;
         if(region==30 && heat<.22)return LandBiome.ICE_SPIKES;
-        if(region==24 && h<75 && heat>.5)return LandBiome.BEACH;   // Coralmere sand bars
         // Mirewood is a warm mire: swamp and mangrove lowland, wet forest on the rises.
         if(region==27 && heat>=.42){
             if(h<72)return heat>.7 && patch>-.2 ? LandBiome.MANGROVE_SWAMP : LandBiome.SWAMP;
@@ -187,6 +202,7 @@ public final class MapClimate {
 
         if(mesa(region)){
             if(heat>=.58){
+                if(patch<-.24 && h<135)return LandBiome.DESERT;
                 if(rugged || h>135 || patch>.35)return LandBiome.ERODED_BADLANDS;
                 return h>100 && wet>-.25 ? LandBiome.WOODED_BADLANDS : LandBiome.BADLANDS;
             }
@@ -198,14 +214,6 @@ public final class MapClimate {
             return h>150 ? LandBiome.SNOWY_SLOPES : wet>.3 && patch>0 ? LandBiome.ICE_SPIKES : LandBiome.SNOWY_PLAINS;
 
         boolean high=h>150, upland=h>112, gentle=!rugged;
-        // The Dunesea is open desert. Savanna grows only on its wetter fringe and on the uplands;
-        // there is no jungle in it.
-        if(region==9 && heat>=.42){
-            if(high || (upland && rugged))return wet>-.15 ? LandBiome.SAVANNA_PLATEAU : LandBiome.WINDSWEPT_SAVANNA;
-            if(upland && wet>-.3)return LandBiome.SAVANNA_PLATEAU;
-            if(wet>.05 || (heat<.56 && wet>-.25))return LandBiome.SAVANNA;
-            return LandBiome.DESERT;
-        }
         if(heat<.12){
             if(high)return LandBiome.SNOWY_SLOPES;
             if(wet>.3 && patch>.15)return LandBiome.ICE_SPIKES;
@@ -283,7 +291,6 @@ public final class MapClimate {
         if(heat<.22)return h>140 ? LandBiome.SNOWY_SLOPES : LandBiome.SNOWY_PLAINS;
         if(heat<.32)return h>150 ? LandBiome.SNOWY_SLOPES : LandBiome.WINDSWEPT_GRAVELLY_HILLS;
         if(heat<.62)return wet<-.1 || h<80 ? LandBiome.WINDSWEPT_GRAVELLY_HILLS : LandBiome.WINDSWEPT_HILLS;
-        if(heat<.72)return LandBiome.STONY_PEAKS;
-        return LandBiome.WINDSWEPT_SAVANNA;
+        return LandBiome.STONY_PEAKS;
     }
 }

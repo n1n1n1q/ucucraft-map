@@ -100,6 +100,9 @@ def prepare(game, resources):
                     elif isinstance(v, list):
                         for child in v: raise_ceiling(child)
                 raise_ceiling(value)
+                # Seal Pyre below the crater after applying both cave fields, before structures.
+                value['left'] = {'type': 'minecraft:max', 'left': value['left'],
+                                 'right': {'type': 'sundered_sea:map', 'mode': 'crater_floor', 'fallback': -1.0}}
             dump(resources, f'data/sundered_sea/worldgen/density_function/overworld/{key}.json', value)
         settings = remap(json.loads(z.read('data/minecraft/worldgen/noise_settings/overworld.json')))
         settings['aquifers']['surface_level'] = {
@@ -246,6 +249,9 @@ def prepare(game, resources):
             placed = json.loads(z.read(path))
             placed['feature'] = 'sundered_sea:trees'
             dump(resources, path, placed)
+        dump(resources, 'data/sundered_sea/worldgen/feature/monument_base.json', {'type': 'sundered_sea:monument_base'})
+        dump(resources, 'data/sundered_sea/worldgen/placed_feature/monument_base.json',
+             {'feature': 'sundered_sea:monument_base', 'placement': []})
         # Shore ice of the northern winter runs last, after vanilla's freezing.
         dump(resources, 'data/sundered_sea/worldgen/feature/winter_shore.json', {'type': 'sundered_sea:winter_shore'})
         dump(resources, 'data/sundered_sea/worldgen/placed_feature/winter_shore.json',
@@ -261,7 +267,7 @@ def prepare(game, resources):
             features = biome_def(biome)['features']
             features[9].insert(0, 'sundered_sea:giant_trees')
             while len(features) < 11: features.append([])
-            features[10].append('sundered_sea:winter_shore')
+            features[10].extend(['sundered_sea:monument_base', 'sundered_sea:winter_shore'])
         # Palms: a few tries per chunk in the biomes that can hold them; sea.PalmFeature keeps
         # those by an oasis, on a warm beach or on warm island ground. Right after the giants.
         dump(resources, 'data/sundered_sea/worldgen/feature/palms.json', {'type': 'sundered_sea:palms'})
@@ -292,7 +298,7 @@ def prepare(game, resources):
               'max_format':[version['pack_version']['data_major'],version['pack_version']['data_minor']]}})
     dump(resources, 'assets/sundered_sea/lang/en_us.json',
          {'generator.sundered_sea.'+key:value for key,value in labels.items()})
-    dump(resources, 'fabric.mod.json', {'schemaVersion':1,'id':'sundered_sea','version':'0.9.6',
+    dump(resources, 'fabric.mod.json', {'schemaVersion':1,'id':'sundered_sea','version':'0.9.7',
          'name':'The Sundered Sea','description':'Authored continents, compact maps and native Minecraft caves.',
          'environment':'*','entrypoints':{'main':['sea.SunderedSea']},
          'depends':{'fabricloader':'>=0.19.5','fabric-api':'*','minecraft':version['id'],'java':'>=25'}})
@@ -339,7 +345,7 @@ def main():
     subprocess.run([str(javac),'--release','25','-cp',classpath,'-d',str(classes),str(shim),*map(str,sources)],check=True)
     subprocess.run([str(javac.with_name('java')), '-Xmx2G', '-cp', os.pathsep.join([str(classes),classpath]),
                     'sea.TerrainBake', str(resources / 'sea/terrain.bin'), str(resources / 'sea/erosion.bin')],check=True)
-    output = ROOT / f'dist/sundered-sea-{game_version}-0.9.6.jar'
+    output = ROOT / f'dist/sundered-sea-{game_version}-0.9.7.jar'
     output.parent.mkdir(exist_ok=True)
     with zipfile.ZipFile(output,'w',zipfile.ZIP_DEFLATED) as z:
         for base in [resources,classes]:

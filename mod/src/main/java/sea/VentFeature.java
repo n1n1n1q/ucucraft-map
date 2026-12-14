@@ -31,6 +31,21 @@ public record VentFeature() implements Feature {
         // Cheap rejection: the feature runs in every badlands and stony peaks chunk.
         if (!Geothermal.near(mx, mz) && !Geothermal.near(mx + 48, mz + 48) && !Geothermal.near(mx - 48, mz - 48)) return false;
         boolean placed = false;
+        // Biome carvers run after final density. Repair only their voids in the protected
+        // crater, before placing vents, without touching the lake or the surrounding caves.
+        if (Math.abs(mx-Landforms.PYRE.cx()) < 340 && Math.abs(mz-Landforms.PYRE.cz()) < 340) {
+            var chunk = level.getChunk(origin);
+            var pos = new BlockPos.MutableBlockPos();
+            for (int x=x0; x<x0+16; x++) for (int z=z0; z<z0+16; z++) {
+                if (!Landforms.underCrater(x,z,map.divisor())) continue;
+                int floor = (int)MapLayout.height(x,z,map.mega(),map.divisor());
+                for (int y=level.getMinY(); y<floor; y++) {
+                    var state = chunk.getBlockState(pos.set(x,y,z));
+                    if (state.isAir() || state.is(Blocks.WATER) || (state.is(Blocks.LAVA) && y<floor-3))
+                        placed |= level.setBlock(pos, Blocks.BASALT.defaultBlockState(), 2);
+                }
+            }
+        }
         for (Geothermal.Vent v : Geothermal.vents(map.mega(), map.divisor())) {
             if (v.x() < x0 || v.x() > x0 + 15 || v.z() < z0 || v.z() > z0 + 15) continue;
             placed |= vent(level, v, random);

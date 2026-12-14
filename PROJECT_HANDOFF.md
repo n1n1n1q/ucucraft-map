@@ -109,6 +109,21 @@ Jars: `dist/sundered-sea-26.4-0.9.5.jar` and `dist/sundered-sea-26.3-0.9.5.jar` 
 - Catalogue: `tools/trees/TreeExport.java` + `tools/trees/build_catalogue.py` build `dist/tree-catalogue/` (3D viewer, 153 trees), published as a private artifact.
 - Rollout: the owner approved a 0.9.5 candidate. `build/climate-095-server` (port 25579, RCON 25589, its own RCON password, seed 8675309, third_mega) pregenerates `Sundered-Sea-Climate-095` with the 0.9.5 jar and the `--giants` ground-cover pack. Progress: `build/climate-095-server/pregeneration.log`. BlueMap map `climate_095` (`build/bluemap-climate/config/maps/climate_095.conf`); the climate BlueMap was restarted to load it (previous log `console-093.log`). The Climate server on 25577 still runs 0.9.2. **Switching it needs the owner's approval.**
 
+## 0.9.7 W2027 map review (local candidate)
+
+**Generate a fresh world.** The new river routes, coastal heights and biomes will create seams if mixed with older chunks. Keep the existing world, generator, ground cover and resource raster together. No deployed save was replaced for this review.
+
+- Mushroom Island stays at its original coordinates. A temperate zone covers the islands and nearby sea, and mycelium takes priority over the snowline. Powder snow is limited to mountain drifts on gentle ground from Y 85.
+- Whisperdeep has sculk fields with moss and deepslate. Coralmere stays sandy. Geodehaven loses the random surface amethyst while underground geodes remain. Big trees require dry land on both sampling rings and avoid bare-rock islands. Beach palms use their smallest size.
+- The ten main river routes meander, keep their deep beds and widen into irregular lakes at crossings. A buffer keeps tidal channels from cutting thin strips along their banks. Dunesea stays desert across ridges with green riverbanks and oases. The mesa palette shifts toward ochre and orange.
+- Rocky shores rise into cliffs. The dry belt has wider and deeper canyons with raised rims. Local relief breaks up long contours, and Mega mountain shelves are softer.
+- Pyre remains the active volcano. Its crater has a solid density floor and a repair pass after biome carving. Kharadun has eroded andesite highlands with a geothermal valley. Its spring pools remain.
+- Ocean monuments get a prismarine cap over a stone foundation reaching the seabed. The feature uses actual structure bounds and writes only inside the decorating chunk.
+
+Build with `tools/build_mod.py` and check with `tools/check_mod.py` for 26.3 or 26.4. For optional ground cover, build the matching zip with `tools/build_groundcover.py <game.jar> <output.zip> --giants`. It carries the monument and winter features in biome overrides. Regenerate the Natural Resources raster with the same generator and preset when creating a new Paper world. The 0.9.7 resource build staged for this review uses `third_mega`.
+
+`WinterMapCheck` covers island materials, coastal temperatures, powder frequency, tree exclusions, cliffs and crater columns on the eight presets. The monument test uses synthetic water and an existing pillar at a chunk boundary. In a fresh `third_mega` world, inspect Sunward and Longreach near X −4530 Z 1990, Heartwater and Meridian near X −565 Z −624, and Pyre near X 2632 Z 3229. Check a deep-water monument and Pyre after all decoration passes in game.
+
 ## 0.9.6 map review fixes (candidate world pregenerating on 25579, NOT on the live server)
 
 Jars: `dist/sundered-sea-26.4-0.9.6.jar` and `dist/sundered-sea-26.3-0.9.6.jar` (both pass `tools/check_mod.py`). The ground-cover pack built with `--giants` now also lists palms and the winter shore ice, so it needs 0.9.6.

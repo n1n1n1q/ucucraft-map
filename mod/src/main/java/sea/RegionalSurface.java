@@ -112,8 +112,19 @@ public record RegionalSurface(MaterialRule fallback, boolean mega, int divisor) 
         Palette p = palette(region);
         double q = TerrainDetail.noise(x/83.0,z/83.0,TerrainDetail.SEED+102);
         int flags = mask(mx,mz);
-        boolean volcanic = p.style.equals("nether") || p.style.equals("volcanic");
+        boolean volcanic = MapClimate.volcanic(region);
         var biome=MapLayout.landBiome(x,z,mega,divisor);
+        // Island surfaces take precedence over snowlines, beach blends and dry washes.
+        if (region == 28 && depth <= 3)
+            return depth == 1 ? Mixes.pick(Mixes.MYCELIUM,x,y,z,1) : Blocks.DIRT.defaultBlockState();
+        if (region == 24 && depth <= 4)
+            return steep ? Blocks.SANDSTONE.defaultBlockState() : Mixes.pick(Mixes.SAND,x,y,z,1);
+        if (region == 17 && y >= 64 && depth <= 2) {
+            double veil = TerrainDetail.noise(x/57.,z/57.,447) + .35*TerrainDetail.noise(x/13.,z/13.,448);
+            if (steep || depth == 2) return Mixes.pick(Mixes.DEEPSLATE,x,y,z,1);
+            if (veil > -.32) return Mixes.pick(Mixes.SCULK,x,y,z,1);
+            if (veil > -.53) return Blocks.MOSS_BLOCK.defaultBlockState();
+        }
         boolean wet = MapClimate.wetness(mx,mz) > .15 || biome==MapClimate.LandBiome.SWAMP;
         // Strata: mesas keep their banding, with a ragged one-block jitter at band edges.
         int band = Math.floorDiv(y + (int)(q*3) + (grain(x,y,z,301) > .8 ? 1 : 0), 4);
@@ -130,11 +141,7 @@ public record RegionalSurface(MaterialRule fallback, boolean mega, int divisor) 
         // Lava: summit crater lakes, and authored corridors where the ground is gentle enough to
         // hold a pool. On slopes a corridor becomes a cooled flow of magma and blackstone.
         boolean onCone = Landforms.onCone(mx,mz);
-        // Kharadun is dormant: its old lava corridors show as cooled flows only.
-        boolean lava = Landforms.craterLava(mx,mz) || ((flags & 2) != 0 && !onCone && region != 19);
-        // Below Kharadun's tree line the old flows are weathered and grassed over.
-        if ((flags & 2) != 0 && region == 19 && depth == 1 && !steep)
-            return follow ? Mixes.pick(Mixes.WEATHERED_FLOW,x,y,z,1) : Mixes.cooledFlow(x,y,z);
+        boolean lava = Landforms.craterLava(mx,mz) || ((flags & 2) != 0 && !onCone && region == 22);
         if (lava) {
             if (depth == 1) return slope < 1.5 ? Blocks.LAVA.defaultBlockState() : Mixes.cooledFlow(x,y,z);
             return depth <= 3 ? Blocks.MAGMA_BLOCK.defaultBlockState() : rock;
@@ -166,23 +173,21 @@ public record RegionalSurface(MaterialRule fallback, boolean mega, int divisor) 
         if (follow) top = biome == MapClimate.LandBiome.SAVANNA && MapLayout.riverbank(x,z,mega,divisor)
             ? Mixes.pick(Mixes.RIPARIAN,x,y,z,1) : ground(biome,p,x,y,z,rock,wet);
         else top = switch (p.style) {
-            case "nether" -> Mixes.nether(x,y,z,(flags & 1) != 0);
             case "crater" -> Mixes.crater(x,y,z);
             default -> Mixes.rock(p.top, x, y, z, true, wet);
         };
         // Beaches fade into the ground behind them over ~10 blocks instead of ending in a line.
         if (follow && !steep && y < 76) {
-            boolean beach = biome == MapClimate.LandBiome.BEACH || biome == MapClimate.LandBiome.SNOWY_BEACH;
+            boolean snowyBeach = biome == MapClimate.LandBiome.SNOWY_BEACH;
             boolean green = biome.surface == MapClimate.Surface.GRASS || biome.surface == MapClimate.Surface.DRY
                 || biome.surface == MapClimate.Surface.PODZOL;
-            if (beach || green) {
+            if (snowyBeach || green) {
                 int d = MapLayout.shoreDistance(x,z,mega,divisor);
                 if (d < 99) {
                     double sand = 1 - TerrainDetail.smooth(10, 21, d + 4*TerrainDetail.noise(x/23.0,z/23.0,TerrainDetail.SEED+432));
                     boolean toSand = patch(x,y,z,433) < sand;
                     if (green && toSand) top = biome.snowy() ? Mixes.snow(x,y,z,rock) : Mixes.pick(Mixes.SAND,x,y,z,1);
-                    else if (beach && !toSand) top = biome == MapClimate.LandBiome.SNOWY_BEACH
-                        ? Mixes.pick(Mixes.TUNDRA,x,y,z,1) : Mixes.pick(Mixes.DUNE_GRASS,x,y,z,1);
+                    else if (snowyBeach && !toSand) top = Mixes.pick(Mixes.TUNDRA,x,y,z,1);
                 }
             }
         }
@@ -206,7 +211,7 @@ public record RegionalSurface(MaterialRule fallback, boolean mega, int divisor) 
         // rises toward the hot south and falls toward the cold north.
         double latitude=MapClimate.warmth(mx,mz)-.45;
         int snowline = (int)(63+((mega ? (p.snowy ? 240 : 530) : (p.snowy ? 95 : 175))-63)*(1+.6*latitude)*Math.sqrt(1.0/divisor));
-        if (!volcanic && p.rock.length == 1 && !glacier && y > snowline + q*12 + 6*(grain(x,y,z,303)-.5))
+        if (!volcanic && region != 9 && region != 17 && p.rock.length == 1 && !glacier && y > snowline + q*12 + 6*(grain(x,y,z,303)-.5))
             top = Mixes.snow(x,y,z,rock,steep);
         // Bare ground in snowy biomes carries a snow pack; grassy ground gets vanilla snow layers.
         if (!volcanic && !steep && !follow && biome.snowy() && !glacier) top=Mixes.snow(x,y,z,rock);
@@ -413,7 +418,7 @@ public record RegionalSurface(MaterialRule fallback, boolean mega, int divisor) 
         static final Mix HILLS = mix("grass_block", "coarse_dirt",.06, "stone",.06, "andesite",.04, "gravel",.04, "cobblestone",.02);
         static final Mix TUNDRA = mix("grass_block", "coarse_dirt",.06, "gravel",.05, "moss_block",.04, "stone",.02, "packed_ice",.006);
         static final Mix PALE = mix("pale_moss_block", "grass_block",.25, "podzol",.06, "coarse_dirt",.04);
-        static final Mix SCULK = mix("grass_block", "moss_block",.12, "sculk",.04, "coarse_dirt",.04, "cobbled_deepslate",.02);
+        static final Mix SCULK = mix("sculk", "moss_block",.07, "deepslate",.07, "cobbled_deepslate",.04);
         static final Mix OPHIOLITE = mix("grass_block", "mossy_cobblestone",.1, "moss_block",.08, "tuff",.04, "coarse_dirt",.03);
         static final Mix SAVANNA = mix("grass_block", "coarse_dirt",.22, "dirt",.04, "rooted_dirt",.03, "red_sand",.015, "gravel",.01);
         static final Mix SAND = mix("sand", "sandstone",.035, "smooth_sandstone",.015, "gravel",.006);
@@ -435,12 +440,10 @@ public record RegionalSurface(MaterialRule fallback, boolean mega, int divisor) 
         static final Mix ICE = mix("packed_ice", "blue_ice",.1, "snow_block",.12, "ice",.04);
         static final Mix CLAY = mix("clay", "mud",.15, "dirt",.08, "gravel",.04);
         static final Mix GRAVEL = mix("gravel", "tuff",.1, "cobblestone",.07, "andesite",.06, "sand",.04);
-        static final Mix SMOOTH_BASALT = mix("smooth_basalt", "basalt",.16, "tuff",.06, "calcite",.025, "amethyst_block",.002);
+        static final Mix SMOOTH_BASALT = mix("smooth_basalt", "basalt",.16, "tuff",.06, "calcite",.004);
         static final Mix COARSE = mix("coarse_dirt", "gravel",.12, "cobblestone",.05, "dirt",.05);
-        static final Mix SNOW = mix("snow_block", "powder_snow",.01, "packed_ice",.02, "gravel",.008);
+        static final Mix SNOW = mix("snow_block", "packed_ice",.02, "gravel",.008);
         static final Mix FLOW = mix("blackstone", "magma_block",.35, "basalt",.2, "smooth_basalt",.08);
-        static final Mix NETHER = mix("blackstone", "netherrack",.22, "basalt",.16, "magma_block",.03, "soul_soil",.04, "smooth_basalt",.05);
-        static final Mix NYLIUM = mix("crimson_nylium", "netherrack",.25, "blackstone",.08, "nether_wart_block",.03);
         static final Mix CRATER = mix("coarse_dirt", "end_stone",.18, "gravel",.14, "obsidian",.03, "cobblestone",.05);
         // Volcanic and geothermal ground (0.9.3).
         static final Mix POOL_FLOOR = mix("sulfur", "calcite",.25, "tuff",.12, "cinnabar",.04);
@@ -452,11 +455,9 @@ public record RegionalSurface(MaterialRule fallback, boolean mega, int divisor) 
         static final Mix OBSIDIAN_FLOW = mix("obsidian", "crying_obsidian",.03, "blackstone",.15, "basalt",.1);
         static final Mix BLACK_BEACH = mix("blackstone", "gravel",.3, "basalt",.15, "cobbled_deepslate",.1, "tuff",.06, "obsidian",.02);
         static final Mix DARK_SEABED = mix("basalt", "blackstone",.2, "gravel",.2, "tuff",.08, "obsidian",.02);
-        static final Mix WEATHERED_FLOW = mix("grass_block", "basalt",.18, "tuff",.1, "coarse_dirt",.12, "blackstone",.06, "moss_block",.06);
         // Dry washes and green river banks in dry country.
         static final Mix WADI = mix("sand", "gravel",.35, "coarse_dirt",.12, "cobblestone",.03, "smooth_sandstone",.03);
         static final Mix RED_WADI = mix("red_sand", "gravel",.3, "coarse_dirt",.12, "terracotta",.04);
-        static final Mix DUNE_GRASS = mix("grass_block", "sand",.35, "coarse_dirt",.06, "dirt",.03);
         static final Mix RIPARIAN = mix("grass_block", "mud",.12, "coarse_dirt",.06, "moss_block",.05, "rooted_dirt",.03, "clay",.02);
 
         /**
@@ -497,8 +498,7 @@ public record RegionalSurface(MaterialRule fallback, boolean mega, int divisor) 
             return b;
         }
         /**
-         * Snow as vanilla's snowy country has it: snow blocks with broad patches of powder snow
-         * (more of them in the mountains), and on mountains packed ice and ice in sheets, with
+         * Snow blocks with occasional powder drifts on gentle mountain terrain. Ice sheets with
          * streaks of packed ice down the steep faces.
          */
         static BlockState snowCover(int x, int y, int z, boolean steep, boolean mountain) {
@@ -512,14 +512,13 @@ public record RegionalSurface(MaterialRule fallback, boolean mega, int divisor) 
                     if (streak > .45) return Blocks.PACKED_ICE.defaultBlockState();
                 }
             }
-            if (!steep) {
+            if (!steep && mountain && y >= 85) {
                 double powder = TerrainDetail.noise(x/12.0, z/12.0, S+482) + .3*TerrainDetail.noise(x/4.0, z/4.0, S+483);
-                if (powder > (mountain ? .28 : .46)) return Blocks.POWDER_SNOW.defaultBlockState();
+                if (powder > .60) return Blocks.POWDER_SNOW.defaultBlockState();
             }
             return pick(SNOW, x, y, z, 1);
         }
         static BlockState cooledFlow(int x, int y, int z) { return pick(FLOW, x, y, z, 1); }
-        static BlockState nether(int x, int y, int z, boolean grove) { return pick(grove ? NYLIUM : NETHER, x, y, z, 1); }
         static BlockState crater(int x, int y, int z) { return pick(CRATER, x, y, z, 1); }
         /** Savanna cliffs: horizontal terracotta bands with ragged edges. */
         static BlockState savannaCliff(int x, int y, int z) {

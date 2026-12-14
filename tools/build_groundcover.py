@@ -6,7 +6,7 @@ from pathlib import Path
 
 
 def build(game, target, giants=False):
-    """giants: the world runs Sundered Sea 0.9.6 or later, whose giant trees every biome lists first
+    """giants: the world runs Sundered Sea 0.9.7 or later, whose giant trees every biome lists first
     and whose palms come next in the palm biomes."""
     with zipfile.ZipFile(game) as source, zipfile.ZipFile(target, 'w', zipfile.ZIP_DEFLATED) as pack:
         def emit(path, value):
@@ -78,7 +78,7 @@ def build(game, target, giants=False):
             if giants:
                 vegetal.insert(0, 'sundered_sea:giant_trees')
                 while len(definition['features']) < 11: definition['features'].append([])
-                definition['features'][10].append('sundered_sea:winter_shore')
+                definition['features'][10].extend(['sundered_sea:monument_base', 'sundered_sea:winter_shore'])
                 if biome in palms:
                     vegetal.insert(1, 'sundered_sea:palms')
             if biome in grassland:

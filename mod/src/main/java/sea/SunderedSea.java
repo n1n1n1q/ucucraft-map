@@ -12,6 +12,7 @@ public final class SunderedSea implements ModInitializer {
         Registry.register(BuiltInRegistries.BIOME_SOURCE, Identifier.parse("sundered_sea:map"), MapBiomes.CODEC);
         Registry.register(BuiltInRegistries.MATERIAL_RULE_TYPE, Identifier.parse("sundered_sea:vein_gate"), VeinGate.CODEC);
         Registry.register(BuiltInRegistries.PLACEMENT_MODIFIER_TYPE, Identifier.parse("sundered_sea:ore_province"), OrePlacement.CODEC);
+        Registry.register(BuiltInRegistries.FEATURE_TYPE, Identifier.parse("sundered_sea:monument_base"), MonumentBaseFeature.CODEC);
         VentFeature.register();
         TreeFeature.register();
         GiantTreeFeature.register(); PalmFeature.register(); WinterShoreFeature.register();
