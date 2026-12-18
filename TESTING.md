@@ -16,6 +16,12 @@ The river routing runs on a depression-filled surface, and later terrain detail 
 
 - Check the ten main routes from source to sea in a 0.9.7 world and list where a boat gets stuck.
 
+### Quicksand does nothing on the live Paper server
+
+Paper can't load the mod's `sundered_sea:quicksand` block, so the 0.9.7 world on the server was pregenerated with `-Dsundered_sea.quicksand=minecraft:suspicious_sand`. The pits are plain suspicious sand there: solid, no sinking, no smothering, vanilla texture. Ocean ruins and desert pyramids also hold suspicious sand, but theirs carries a loot table and the pits' doesn't.
+
+- Add a Paper-side quicksand: a carrier block players can sink into, the drag and smothering from `Quicksand.java`, its texture in a server resource pack, and a pass that turns the loot-less suspicious sand into the carrier.
+
 ## To test
 
 ### 0.9.7 map review in a fresh world · #5
@@ -45,3 +51,14 @@ From [PROJECT_HANDOFF.md](PROJECT_HANDOFF.md):
 
 - [ ] Republish the tree catalogue rebuilt for 0.9.6 (162 trees) and check palms and the new frequencies
 - [ ] Pregenerate a world on Fabric, move it to Paper with the plugins, and confirm terrain past the authored rectangle (the sea band) is pregenerated too
+
+### Quicksand on a Fabric client
+
+**Kind:** Needs testing · **Environment:** survival world with the 0.9.7 jar and Fabric API on both sides
+
+A headless check on a flat world passed: a pig dropped into a 3-deep pit sank to the bottom in 2.5 s, lost half a heart every half second once its eyes were under, and died after 3.5 s. A dropped item sank too. Nobody has played it yet.
+
+- [ ] A player sinks and moves slowly, and holding jump climbs out of a 2–3 deep pit
+- [ ] Smothering starts once the eyes go under, and the 1-deep rim never smothers
+- [ ] A fall of more than 2.5 blocks lands on top with no damage, then sinks
+- [ ] Sand falling onto it lands, mobs don't path into it, and a shovel gives sand (quicksand with Silk Touch)
