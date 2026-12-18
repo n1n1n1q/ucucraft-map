@@ -2,6 +2,8 @@
 
 The Sundered Sea map uses Fabric world generation. The ten first-party Paper gameplay and operations repos target Paper 26.4 build 61 (alpha) and Java 25. The map handoff describes Fabric servers on Minecraft 26.4. The BlockShips integration is a separate fork. Natural Resources enforces the growth design as a Paper plugin. Weather adds regional seasons and weather on top of its region data. These checkouts contain no integration that loads the Paper plugins on the documented map servers. Links below assume the repos are siblings under one workspace.
 
+Names, commands, permissions, prefixes, message channels and versions follow the [plugin conventions](CONVENTIONS.md). Every plugin README lists its own under Commands, Permissions, Placeholders and Messages.
+
 For era prices, gear-based mob scaling, regional drops and enchanting-table trim combinations, see the [progression guide](PROGRESSION.md).
 
 For proposed post-Iron trade gates, map-specific exports and shared reserve limits, see the [trade era design](TRADE_ERAS.md).
@@ -39,7 +41,8 @@ Read the row for the behavior being changed. The first column runs from the cons
 | Mobs → Weather and Natural Resources | WeatherApi.eventsAt supplies active local events. Weather marks eclipse reinforcements with `ucucraftweather:eclipse_mob`. ClimateMap supplies the authored region. Both services are optional. |
 | Mobs → Items | Equipped rose gold is recognized through the Items item ID and scored between iron and diamond. |
 | Natural Resources → Map | The plugin bundles a raster baked from the worldgen jar (`MapLayout`, `TerrainMap`, `MapClimate`). Region indices follow `biome_keys` in [world_data_meta.json](world_data_meta.json), and belts follow the heat bands in `MapClimate`. Rebake with [bake.sh](../ucucraft-natural-resources/tools/bake.sh) when a worldgen release moves either. The committed raster is 0.9.6 third_mega. |
-| Weather → Dynmap and WorldEvents | Optional Dynmap marker sets show current events, wind and cyclones, and weather samples. Weather reads the WorldEvents manager and the two corners returned by `WorldEvent.mapBounds()` for active Blight runs. Older WorldEvents builds supply status only. |
+| Weather → Dynmap and WorldEvents | Optional Dynmap marker sets show current events, wind and cyclones, and weather samples. Weather finds the plugin named `UcucraftWorldEvents` and reads, by reflection, each running `WorldEvent`'s `id()`, `mapBounds()` corners, `displayName()` and `endsAt()`: the map draws Blight runs and the season line shows them with their time left. Builds without a method fall back to status only. |
+| Every plugin → Weather | The action bar is shared. A plugin that sends one sets the player metadata `ucucraft-actionbar` to an epoch-millisecond expiry (each repo's `ActionBars` helper, BlockShips included), and Weather's season line waits until every value has passed. See [Sharing the action bar](CONVENTIONS.md#sharing-the-action-bar). |
 | Weather → Natural Resources | Weather reads region keys, belts and surface height through the [ClimateMap service](../ucucraft-natural-resources/src/main/java/net/ucucraft/naturalresources/api/ClimateMap.java). Region overrides in Weather's `climate.yml` and `events.yml` use the same region keys; its `ConfigFilesTest` lists them. Both plugins thin plant growth and their factors multiply. |
 | Mobs → Skills | Regional finds and swarm rewards create paper tagged `ucucraftskills:scroll_class` with a class ID such as `warrior` or `hunter`. Skills reads it in [ScrollItem](../ucucraft-skills/src/main/java/com/ucucraft/skills/item/ScrollItem.java). Both sources drop vanilla smithing templates used for Runesmith table enchanting and specialist rune carving. Check the Mobs reward config when changing class IDs or rune materials. |
 
@@ -55,8 +58,29 @@ Countries also declares optional PlaceholderAPI, dynmap and Titles integrations.
 
 Each first-party Paper plugin has its own Gradle wrapper. The BlockShips fork uses Make and system Gradle. From the owning checkout use `sh gradlew build`. Look in `src/main/resources` for defaults and the plugin descriptor. Mobs, WorldEvents and Weather use `paper-plugin.yml`. The other seven use `plugin.yml`.
 
-- Skills, Mobs, and WorldEvents compile against the sibling Countries 1.3.0 build. A standalone checkout can supply the matching `libs/countries-1.3.0.jar`.
-- Weather compiles against the sibling Natural Resources build for `ClimateMap`, or `libs/ucucraft-natural-resources-0.1.0.jar` in a standalone checkout.
+- Skills, Mobs, and WorldEvents compile against the sibling Countries 0.9.0 build. A standalone checkout can supply the matching `libs/ucucraft-countries-0.9.0.jar`.
+- Weather compiles against the sibling Natural Resources build for `ClimateMap`, or `libs/ucucraft-natural-resources-0.9.0.jar` in a standalone checkout. Mobs does the same for Weather (`libs/ucucraft-weather-0.9.0.jar`).
+- Each build writes one jar, `build/libs/ucucraft-<thing>-<version>.jar`.
 - [Countries Gradle settings](../ucucraft-countries/settings.gradle.kts) include the sibling build `../ucucraft-titles` when present. Builds from this workspace omit the optional location-title adapter.
 
 When a dependency, data key or runtime target changes, update the relevant row here along with the producer or consumer.
+
+## Versions
+
+The set that runs together. Every first-party plugin stays on `0.9.x` until launch, and all of them move to `1.0.0` together (see [CONVENTIONS.md](CONVENTIONS.md#names-and-versions)).
+
+| Plugin | Descriptor name | Version | Jar | Command |
+|---|---|---|---|---|
+| Countries | `Countries` | 0.9.0 | `ucucraft-countries-0.9.0.jar` | `/country`, `/path`, `/accept` |
+| Items | `UcucraftItems` | 0.9.0 | `ucucraft-items-0.9.0.jar` | `/items` |
+| Loot chests | `UcucraftLootChests` | 0.9.0 | `ucucraft-lootchests-0.9.0.jar` | `/lootchest` |
+| Mobs | `UcucraftMobs` | 0.9.0 | `ucucraft-mobs-0.9.0.jar` | `/mobs` |
+| Natural resources | `UcucraftNaturalResources` | 0.9.0 | `ucucraft-natural-resources-0.9.0.jar` | `/growth` |
+| Skills | `UcucraftSkills` | 0.9.0 | `ucucraft-skills-0.9.0.jar` | `/skills` |
+| Tickets | `UcucraftTickets` | 0.9.0 | `ucucraft-tickets-0.9.0.jar` | `/ticket` |
+| Utils | `UcucraftUtils` | 0.9.0 | `ucucraft-utils-0.9.0.jar` | `/utils` |
+| Weather | `UcucraftWeather` | 0.9.0 | `ucucraft-weather-0.9.0.jar` | `/climate` |
+| World events | `UcucraftWorldEvents` | 0.9.0 | `ucucraft-worldevents-0.9.0.jar` | `/worldevent` |
+| BlockShips (fork) | upstream | 0.0.19-ucucraft.1 | upstream naming | upstream |
+
+Runtime: Paper 26.4 build 61, Java 25. BlockShips needs the DefCoreLib plugin.
