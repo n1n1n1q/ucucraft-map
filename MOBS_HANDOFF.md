@@ -2,7 +2,7 @@
 
 ## Current state
 
-**All 311 mobs are live as of 13 December 2026.** The plugin source is [ucucraft-mobs at b82d6f3](https://github.com/n1n1n1q/ucucraft-mobs/commit/b82d6f3ef6a50c0027ed7e43daf7c783362fd309) on `mob-redesign`.
+**All 311 mobs are live as of 13 December 2026.** The plugin source is [ucucraft-mobs at b82d6f3](https://github.com/ucucraft/ucucraft-mobs/commit/b82d6f3ef6a50c0027ed7e43daf7c783362fd309) on `mob-redesign`.
 
 The first release redesigned 160 mobs and added nine elementals, the Cask Hermit and 13 sea creatures. The Black Sails pool adds ten pirates. Pirate ships chase and board players' BlockShips vessels. See `REGIONAL_VARIANTS.md` for raids and `MOB_DESIGN.md` for authoring guidelines.
 
