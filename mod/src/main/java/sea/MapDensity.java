@@ -6,7 +6,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.util.Interval;
 import net.minecraft.world.level.levelgen.densityfunction.*;
 
-/** Replaces only the terrain input; vanilla cave equations remain downstream. */
+/** Map inputs for vanilla terrain and caves, plus the solid floor beneath Pyre. */
 public record MapDensity(String mode, DensityFunction fallback, boolean mega, int divisor) implements DensityFunction {
     public static final MapCodec<MapDensity> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
         Codec.STRING.fieldOf("mode").forGetter(MapDensity::mode),
@@ -15,13 +15,17 @@ public record MapDensity(String mode, DensityFunction fallback, boolean mega, in
         MapLayout.SCALE_CODEC.optionalFieldOf("divisor",1).forGetter(MapDensity::divisor)
     ).apply(i, MapDensity::new));
     public MapDensity {
-        if (!mode.equals("terrain") && !mode.equals("height") && !mode.equals("depth") && !mode.equals("coastal_aquifer"))
+        if (!mode.equals("terrain") && !mode.equals("height") && !mode.equals("depth") && !mode.equals("coastal_aquifer") && !mode.equals("crater_floor"))
             throw new IllegalArgumentException("Unknown map density mode: " + mode);
     }
     @Override public DensitySampler compileSampler(CompileContext context) {
         DensitySampler original = fallback.compileSampler(context);
         return new DensitySampler() {
             @Override public float sampleValue(SamplerContext c, int x, int y, int z) {
+                if (mode.equals("crater_floor")) {
+                    // Outside Pyre this mode is the identity for max on squeezed density.
+                    return Landforms.underCrater(x,z,divisor) && y <= MapLayout.height(x,z,mega,divisor) ? .1f : -1;
+                }
                 double weight = MapLayout.weight(x, z, divisor);
                 if (weight == 0) return original.sampleValue(c, x, y, z);
                 float h = MapLayout.height(x,z,mega,divisor);

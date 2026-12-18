@@ -55,9 +55,9 @@ STYLE = {
     "wreckers": ("gravel", "tuff", 2, "tuff", "stony_shore", False, "rock"),
     "whisperdeep": ("grass_block", "dirt", 2, "deepslate", "dark_forest", False, "sculk"),
     "lanternport": ("grass_block", "dirt", 3, "stone", "plains", False, "grass"),
-    "kharadun": ("blackstone", "blackstone", 3, "blackstone", "badlands", False, "nether"),
+    "kharadun": ("andesite", "dirt", 3, "andesite", "stony_peaks", False, "rock"),
     "breezespire": ("tuff", "tuff", 3, "tuff", "windswept_hills", False, "rock"),
-    "aurum": ("white_terracotta", "yellow_terracotta", 3, "BANDS_GOLD", "badlands", False, "mesa"),
+    "aurum": ("yellow_terracotta", "yellow_terracotta", 3, "BANDS_GOLD", "badlands", False, "mesa"),
     "pyre": ("blackstone", "basalt", 3, "basalt", "windswept_gravelly_hills", False, "volcanic"),
     "verdhollow": ("grass_block", "dirt", 4, "stone", "jungle", False, "jungle"),
     "coralmere": ("sand", "sand", 4, "sandstone", "beach", False, "sand"),
@@ -69,10 +69,10 @@ STYLE = {
     "floes": ("snow_block", "packed_ice", 6, "packed_ice", "ice_spikes", True, "glacier"),
     "skerry": ("stone", "gravel", 2, "stone", "stony_shore", False, "rock"),
 }
-BANDS = {"BANDS": ["orange_terracotta", "terracotta", "red_terracotta", "yellow_terracotta", "white_terracotta",
+BANDS = {"BANDS": ["orange_terracotta", "terracotta", "red_terracotta", "yellow_terracotta", "orange_terracotta",
                    "brown_terracotta", "orange_terracotta", "light_gray_terracotta"],
          "BANDS_IRON": ["red_terracotta", "granite", "red_terracotta", "gray_terracotta", "brown_terracotta", "tuff"],
-         "BANDS_GOLD": ["white_terracotta", "yellow_terracotta", "calcite", "orange_terracotta", "white_terracotta"]}
+         "BANDS_GOLD": ["yellow_terracotta", "brown_terracotta", "calcite", "orange_terracotta", "yellow_terracotta"]}
 OCEAN = [("frozen_ocean", "deep_frozen_ocean"), ("cold_ocean", "deep_cold_ocean"), ("ocean", "deep_ocean"),
          ("lukewarm_ocean", "deep_lukewarm_ocean"), ("warm_ocean", "deep_lukewarm_ocean")]
 

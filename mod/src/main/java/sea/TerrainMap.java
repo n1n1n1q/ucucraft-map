@@ -127,8 +127,8 @@ public final class TerrainMap {
             // Shelves: each rise of ~45 blocks keeps a broad, nearly flat bench.
             double step=44+10*TerrainDetail.noise(x/1100.0,z/1100.0,TerrainDetail.SEED+97);
             double k=Math.floor((high-130)/step), f=(high-130)/step-k;
-            double shelf=130+step*(k+TerrainDetail.smooth(.5,1,f));
-            high=Math.max(normal,high+(shelf-high)*(1-alpine)*.75*TerrainDetail.smooth(150,230,high));
+            double shelf=130+step*(k+TerrainDetail.smooth(.22,1,f));
+            high=Math.max(normal,high+(shelf-high)*(1-alpine)*.45*TerrainDetail.smooth(150,230,high));
         }
         // An asymptotic ceiling avoids a flat-topped clipping plane.
         if(high>850)high=850+70*(1-Math.exp(-(high-850)/70));

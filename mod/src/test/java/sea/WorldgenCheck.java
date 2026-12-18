@@ -122,6 +122,7 @@ public final class WorldgenCheck {
                     }
                 }
                 ClimateCheck.check(gen,rng,tall,divisor);
+                WinterMapCheck.check(gen,rng,tall,divisor,tall?tallBounds:bounds);
                 if(divisor>=3 || !tall)LandformCheck.check(gen,rng,tall,divisor,tall?tallBounds:bounds);
                 VolcanoCheck.check(gen,rng,tall,divisor,tall?tallBounds:bounds);
                 OreCheck.check(gen,rng,tall,divisor,tall?tallBounds:bounds);

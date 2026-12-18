@@ -39,11 +39,19 @@ public final class Landforms {
         out = mountains(mx, mz, h0, out);
         out = valleys(mx, mz, h0, out);
         out = highlands(mx, mz, out, mega, divisor);
-        out = plateaus(x, z, mx, mz, h0, out, biome, region, vs);
-        out = canyons(mx, mz, h0, out, biome, region, mega, divisor);
+        double arid = dryRelief(mx, mz, h0, region, wet);
+        out = plateaus(x, z, mx, mz, h0, out, arid, vs);
+        out = canyons(mx, mz, h0, out, arid, mega, divisor);
         out = dunes(x, z, mx, mz, h0, out, biome);
         out = wetlands(x, z, mx, mz, h0, out, biome, wet);
         out = pillars(x, z, h0, out, divisor);
+        // Break up long contour steps in world blocks, even on compressed layouts.
+        // Apply before flat water, spring and crater surfaces are fitted.
+        if (out > 65) {
+            double u=.8*x+.6*z, v=.8*z-.6*x;
+            out += TerrainDetail.smooth(65,77,out)*(2.8*TerrainDetail.noise(u/21,v/21,1192)
+                + .85*TerrainDetail.noise(u/7,v/7,1193));
+        }
         out = oases(x, z, out, biome, divisor);
         out = volcanoes(mx, mz, out, mega, divisor);
         return out;
@@ -135,21 +143,17 @@ public final class Landforms {
     }
 
     // ---------------------------------------------------------------- plateaus and buttes
-    private static double plateauSuitability(LandBiome b, int region) {
-        if (MapClimate.volcanic(region)) return 0;   // volcano cones keep their shape
-        if (MapClimate.mesa(region) && dryCountry(b)) return 1;
-        return switch (b) {
-            case SAVANNA_PLATEAU, WOODED_BADLANDS -> 1;
-            case BADLANDS, ERODED_BADLANDS -> .85;
-            case WINDSWEPT_SAVANNA -> .7;
-            case SAVANNA -> .55;
-            case DESERT -> .35;
-            default -> 0;
-        };
+    // Use a continuous climate field for relief. A biome boundary must never terminate
+    // a canyon or cut straight through a butte when the vegetation changes.
+    private static double dryRelief(int mx, int mz, float h0, int region, double wet) {
+        if (MapClimate.volcanic(region) || MapClimate.hard(region) || region == 24) return 0;
+        if (region == 9) return .6;
+        double heat = MapClimate.heat(mx,mz,h0);
+        return MapClimate.mesa(region) ? TerrainDetail.smooth(.49,.62,heat)
+            : TerrainDetail.smooth(.58,.72,heat) * (1 - TerrainDetail.smooth(-.32,.15,wet)) * .8;
     }
     /** Two- and three-tier plateaus with occasional ramps, plus isolated buttes in dry country. */
-    private static double plateaus(int x, int z, int mx, int mz, float h0, double h, LandBiome biome, int region, double vs) {
-        double suit = plateauSuitability(biome, region);
+    private static double plateaus(int x, int z, int mx, int mz, float h0, double h, double suit, double vs) {
         if (suit <= 0) return h;
         double inland = TerrainDetail.smooth(68, 82, h0);
         double area = TerrainDetail.smooth(-.05, .25, TerrainDetail.noise(mx / 1700., mz / 1700., 925) + .12 * suit);
@@ -160,16 +164,15 @@ public final class Landforms {
             double raised = h + lift * p;
             // Cuestas in places: strata dip in one direction, so tops tilt and one face is steep.
             double cuesta = TerrainDetail.smooth(.15, .45, TerrainDetail.noise(mx / 3000., mz / 3000., 928));
-            double dipAngle = Math.PI * TerrainDetail.noise(mx / 9000., mz / 9000., 929);
-            double dip = cuesta * .09 * vs * (x * Math.cos(dipAngle) + z * Math.sin(dipAngle));
+            // A bounded offset avoids multiplying variations in dip by distance from spawn.
+            double dip = cuesta * 34 * vs * TerrainDetail.noise((.8*x+.6*z)/500.,(.8*z-.6*x)/900.,929);
             double t = (raised + dip) / step, f = Math.floor(t), r = t - f;
             double terraced = (f + TerrainDetail.smooth(.58, .9, r)) * step - dip;
             // Some slopes stay as smooth ramps between tiers.
             double ramp = TerrainDetail.smooth(.35, .6, TerrainDetail.noise(mx / 260., mz / 260., 926));
             out = h + (terraced + (raised - terraced) * ramp - h) * Math.min(1, p * 1.4);
         }
-        boolean dry = !MapClimate.volcanic(region) && dryCountry(biome);
-        if (dry && inland > 0) out += buttes(x, z, vs) * inland;
+        if (inland > 0) out += buttes(x, z, vs) * inland * TerrainDetail.smooth(0,.55,suit);
         return out;
     }
     /** Isolated buttes in five shapes: two-tier, long mesa, hoodoo spire, ragged, three-tier. */
@@ -220,29 +223,30 @@ public final class Landforms {
     }
 
     // ---------------------------------------------------------------- canyons
-    private static double canyons(int mx, int mz, float h0, double h, LandBiome biome, int region, boolean mega, int divisor) {
-        double suit = biome.badlands() || (MapClimate.mesa(region) && dryCountry(biome)) ? 1 :
-            switch (biome) { case DESERT, SAVANNA_PLATEAU -> .7; case WINDSWEPT_SAVANNA, SAVANNA -> .45; default -> 0.; };
-        if (suit <= 0 || h0 < 76 || MapClimate.volcanic(region)) return h;
+    private static double canyons(int mx, int mz, float h0, double h, double suit, boolean mega, int divisor) {
+        if (suit <= 0 || h0 < 76) return h;
         double network = TerrainDetail.smooth(-.15, .1, TerrainDetail.noise(mx / 2600., mz / 2600., 950));
         if (network <= 0) return h;
         // Canyon styles drift along the network: stepped, slot, box and V-shaped gorge.
         double style = TerrainDetail.noise(mx / 2400., mz / 2400., 954);
         double slot = TerrainDetail.smooth(.25, .45, style), box = TerrainDetail.smooth(-.25, -.45, style);
         double vee = TerrainDetail.smooth(.2, .4, TerrainDetail.noise(mx / 1800., mz / 1800., 955)) * (1 - slot) * (1 - box);
-        double width = (20 + 12 * TerrainDetail.noise(mx / 700., mz / 700., 951)) * (1 - .62 * slot + .55 * box);
+        double width = (36 + 15 * TerrainDetail.noise(mx / 700., mz / 700., 951)) * (1 - .5 * slot + .55 * box);
         double d = lineDistance(mx, mz, 1150, 952, divisor);
         double t = d / width;
+        if (t >= 2) return h;
+        double fade = suit * network * TerrainDetail.smooth(76, 100, h0);
+        double rim = (mega ? 34 : 21) / Math.sqrt(divisor);
+        h += rim * fade * TerrainDetail.smooth(.45,1,t) * (1-TerrainDetail.smooth(1,2,t));
         if (t >= 1) return h;
         double stepped = 1 - .4 * TerrainDetail.smooth(.38, .46, t) - .35 * TerrainDetail.smooth(.7, .78, t)
             - .25 * TerrainDetail.smooth(.92, 1, t);
         double sheer = 1 - TerrainDetail.smooth(.82, 1, t);                 // slot and box: vertical walls
         double vshape = 1 - Math.pow(t, 1.4);
         double profile = stepped * (1 - slot - box - vee) + sheer * (slot + box) + vshape * vee;
-        double depth = Math.min(h - 66, (34 + 18 * TerrainDetail.noise(mx / 900., mz / 900., 953)) * (mega ? 1.4 : 1)
+        double depth = Math.min(h - 66, (68 + 24 * TerrainDetail.noise(mx / 900., mz / 900., 953)) * (mega ? 1.4 : 1)
             * (1 + .35 * slot - .2 * box));
         if (depth <= 0) return h;
-        double fade = suit * network * TerrainDetail.smooth(76, 90, h0);
         return h - depth * profile * fade;
     }
 
@@ -252,9 +256,9 @@ public final class Landforms {
         if (biome != LandBiome.DESERT) return h;
         double mask = TerrainDetail.smooth(65, 72, h0);
         if (mask <= 0) return h;
-        double theta = .35 + .6 * TerrainDetail.noise(mx / 6000., mz / 6000., 960);
-        double c = Math.cos(theta), s = Math.sin(theta);
-        double along = x * c + z * s, across = -x * s + z * c;
+        // Warp fixed wind axes locally so dunes do not fan out into needles at the map edge.
+        double along = .94*x + .342*z + 48*TerrainDetail.noise(x/320.,z/320.,960);
+        double across = -.342*x + .94*z + 48*TerrainDetail.noise(x/320.,z/320.,970);
         double amplitude = 11 * (.4 + .6 * TerrainDetail.smooth(-.4, .5, TerrainDetail.noise(x / 320., z / 320., 962)));
         // Dune fields of four kinds blend into each other across the desert.
         double a1 = TerrainDetail.noise(mx / 1500., mz / 1500., 964), a2 = TerrainDetail.noise(mx / 1500., mz / 1500., 965);
@@ -499,6 +503,13 @@ public final class Landforms {
             h = h + (target - h) * k[0];
         }
         return h;
+    }
+    /** Shared boundary for the density and post-carving passes. */
+    static boolean underCrater(int x, int z, int divisor) {
+        // Includes the warped map offset and the irregular outer rim.
+        if (Math.abs(x*divisor-PYRE.cx) > 340 || Math.abs(z*divisor-PYRE.cz) > 340) return false;
+        double[] k = coneAt(MapLayout.mapX(x,z,divisor), MapLayout.mapZ(x,z,divisor));
+        return k != null && k[2] <= 1.4;
     }
     /** True inside a summit crater lava lake (map coordinates). */
     static boolean craterLava(int mx, int mz) {
