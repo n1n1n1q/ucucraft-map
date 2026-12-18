@@ -18,7 +18,7 @@ These rules apply to the thirteen first-party Paper plugins. The BlockShips fork
 | Tickets | `UcucraftTickets` | `ucucraft-tickets` | `/ticket` (`/tickets`) | `ucucraft.tickets` | | `[Tickets]` dark aqua |
 | Utils | `UcucraftUtils` | `ucucraft-utils` | `/utils` | `ucucraft.utils` | | `[Server]` white |
 | Weather | `UcucraftWeather` | `ucucraft-weather` | `/climate` | `ucucraft.weather` | `climate` | `[Weather]` sky blue `#8fd3ff` |
-| World events | `UcucraftWorldEvents` | `ucucraft-worldevents` | `/worldevent` (`/wevent`) | `ucucraft.worldevents` | | `[Events]` dark purple |
+| World events (part of Weather) | `UcucraftWeather` | `ucucraft-weather` | `/worldevent` (`/wevent`) | `ucucraft.worldevents` | | `[Events]` dark purple |
 
 - **Descriptor name.** `Ucucraft<Thing>`, except `Countries`, which other plugins look up by that name. The name is also the data folder and the namespace of every `NamespacedKey(plugin, …)`, so renaming a plugin strips the tags from items and entities already in a world. Change it only before launch.
 - **Jar.** `ucucraft-<thing>-<version>.jar`, from `rootProject.name`. Do not override `archiveBaseName`.
