@@ -153,9 +153,12 @@ public record RegionalSurface(MaterialRule fallback, boolean mega, int divisor) 
         double winter = volcanic || glacier ? 0 : MapLayout.winter(x,z,divisor);
         boolean wintry = winter > 0 && patch(x,y,z,461) < winter;
         if (wintry && depth <= 3) {
-            if (!steep) return depth == 1 ? Mixes.snowCover(x,y,z,false,mountainSnow(biome,y)) : Blocks.SNOW_BLOCK.defaultBlockState();
-            if (depth == 1 && (mountainSnow(biome,y) || grain(x,y,z,462) < .6)) return Mixes.snowCover(x,y,z,true,mountainSnow(biome,y));
+            if (!steep) return depth == 1 ? Mixes.snowCover(x,y,z,false,mountainSnow(biome,y),driftGround(biome)) : Blocks.SNOW_BLOCK.defaultBlockState();
+            if (depth == 1 && (mountainSnow(biome,y) || grain(x,y,z,462) < .6)) return Mixes.snowCover(x,y,z,true,mountainSnow(biome,y),false);
         }
+        // Quicksand pits: wet sand at desert oases, in dry washes, on hot river banks and in swamps.
+        if (follow && depth <= 3 && quicksand(x,z,y+depth-1,mx,mz,biome,slope,mega,divisor) >= depth)
+            return Quicksand.state();
         // Most palettes take the climate biome's ground; mesas do so outside the badlands belt
         // and ice sheets once thawed. Bare-rock and volcanic palettes keep their own tops.
         if (depth > 1) {
@@ -212,9 +215,9 @@ public record RegionalSurface(MaterialRule fallback, boolean mega, int divisor) 
         double latitude=MapClimate.warmth(mx,mz)-.45;
         int snowline = (int)(63+((mega ? (p.snowy ? 240 : 530) : (p.snowy ? 95 : 175))-63)*(1+.6*latitude)*Math.sqrt(1.0/divisor));
         if (!volcanic && region != 9 && region != 17 && p.rock.length == 1 && !glacier && y > snowline + q*12 + 6*(grain(x,y,z,303)-.5))
-            top = Mixes.snow(x,y,z,rock,steep);
+            top = Mixes.snow(x,y,z,rock,steep,true);
         // Bare ground in snowy biomes carries a snow pack; grassy ground gets vanilla snow layers.
-        if (!volcanic && !steep && !follow && biome.snowy() && !glacier) top=Mixes.snow(x,y,z,rock);
+        if (!volcanic && !steep && !follow && biome.snowy() && !glacier) top=Mixes.snow(x,y,z,rock,false,driftGround(biome));
         return top;
     }
     /**
@@ -311,7 +314,7 @@ public record RegionalSurface(MaterialRule fallback, boolean mega, int divisor) 
         double n = TerrainDetail.noise(x/36.0,z/36.0,TerrainDetail.SEED+101);
         double v = Mixes.variety(x,z);
         return switch (biome.surface) {
-            case SNOW -> Mixes.snow(x,y,z,rock);
+            case SNOW -> Mixes.snow(x,y,z,rock,false,driftGround(biome));
             case SAND -> Mixes.pick(Mixes.SAND,x,y,z,v);
             case RED_SAND -> Mixes.pick(Mixes.RED_SAND,x,y,z,.3 + .7*v);
             case MUD -> Mixes.pick(n > .45 ? Mixes.SWAMP : Mixes.MUD,x,y,z,.4 + .6*v);
@@ -362,6 +365,53 @@ public record RegionalSurface(MaterialRule fallback, boolean mega, int divisor) 
     static boolean mountainSnow(MapClimate.LandBiome b, int y) {
         return y >= 100 || b == MapClimate.LandBiome.FROZEN_PEAKS || b == MapClimate.LandBiome.JAGGED_PEAKS
             || b == MapClimate.LandBiome.SNOWY_SLOPES || b == MapClimate.LandBiome.GROVE;
+    }
+    /**
+     * Mountain biomes where powder snow drifts, as in vanilla's snowy slopes and groves. Snow
+     * caps above the snowline count too, whatever the biome below; snowy lowlands do not.
+     */
+    static boolean driftGround(MapClimate.LandBiome b) {
+        return b == MapClimate.LandBiome.SNOWY_SLOPES || b == MapClimate.LandBiome.GROVE
+            || b == MapClimate.LandBiome.FROZEN_PEAKS || b == MapClimate.LandBiome.JAGGED_PEAKS;
+    }
+
+    /**
+     * Depth in blocks (0 to 3) of quicksand under a column whose surface is at {@code surface}.
+     * Pits sit at desert oases (around the bank of the pool), in dry washes, on low river banks
+     * in hot country and in swamp lowland just above the water. Each site scales the pits.
+     */
+    static int quicksand(int x,int z,int surface,int mx,int mz,MapClimate.LandBiome biome,double slope,boolean mega,int divisor) {
+        if (slope > 1.2 || surface > 160) return 0;
+        // Sites only shrink pits, so the cheap pit lattice goes first.
+        double pit = pit(x,z);
+        if (pit >= 1) return 0;
+        double site = 0;
+        if (Landforms.dryCountry(biome)) {
+            double t = Landforms.oasisDistance(x,z,divisor);
+            if (t < 2.4) site = 1 - TerrainDetail.smooth(.2,.65,Math.abs(t-1.45));
+            site = Math.max(site, .8*TerrainMap.wadi(mx,mz));
+            if (biome == MapClimate.LandBiome.SAVANNA && surface <= 67 && MapLayout.riverbank(x,z,mega,divisor))
+                site = Math.max(site, .55*(1 - TerrainDetail.smooth(64,67.5,surface)));
+        }
+        if (biome == MapClimate.LandBiome.SWAMP || biome == MapClimate.LandBiome.MANGROVE_SWAMP)
+            site = .6*(1 - TerrainDetail.smooth(64,67,surface));
+        if (site <= .05) return 0;
+        double d = pit/site;
+        return d >= 1 ? 0 : d < .4 ? 3 : d < .75 ? 2 : 1;
+    }
+    /** Distance to the nearest pit centre over that pit's radius, warped so pits are not round. */
+    private static double pit(int x,int z) {
+        final int cell = 18;
+        int cx = Math.floorDiv(x,cell), cz = Math.floorDiv(z,cell);
+        double best = 99, warp = 1 + .25*TerrainDetail.noise(x/3.0,z/3.0,TerrainDetail.SEED+496);
+        for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++) {
+            int a = cx+dx, b = cz+dz;
+            if (white(a,0,b,492) > .55) continue;
+            double px = a*cell + 3 + white(a,0,b,493)*(cell-6), pz = b*cell + 3 + white(a,0,b,494)*(cell-6);
+            double r = 2.5 + 4*white(a,0,b,495);
+            best = Math.min(best, Math.hypot(x-px,z-pz)*warp/r);
+        }
+        return best;
     }
     /**
      * Patchy grain in [0,1): blobs of several blocks with ragged edges. Used as the mask of a
@@ -491,17 +541,18 @@ public record RegionalSurface(MaterialRule fallback, boolean mega, int divisor) 
             if (!flat && (b.is(Blocks.GRAVEL) || b.is(Blocks.SAND) || b.is(Blocks.MOSS_BLOCK) || b.is(Blocks.POWDER_SNOW))) return m.base;
             return b;
         }
-        static BlockState snow(int x, int y, int z, BlockState rock) { return snow(x, y, z, rock, false); }
-        static BlockState snow(int x, int y, int z, BlockState rock, boolean steep) {
-            BlockState b = snowCover(x, y, z, steep, y >= 100);
+        static BlockState snow(int x, int y, int z, BlockState rock) { return snow(x, y, z, rock, false, false); }
+        /** {@code drifts}: mountain ground where powder snow may lie ({@link #driftGround}). */
+        static BlockState snow(int x, int y, int z, BlockState rock, boolean steep, boolean drifts) {
+            BlockState b = snowCover(x, y, z, steep, y >= 100, drifts);
             if (b.is(Blocks.GRAVEL) && white(x,y,z,405) < .5) return rock(rock, x, y, z, true, false);
             return b;
         }
         /**
-         * Snow blocks with occasional powder drifts on gentle mountain terrain. Ice sheets with
-         * streaks of packed ice down the steep faces.
+         * Snow blocks; on {@code mountain} ground ice sheets and streaks of packed ice down the
+         * steep faces; on {@code drifts} ground thin powder drifts where it is not steep.
          */
-        static BlockState snowCover(int x, int y, int z, boolean steep, boolean mountain) {
+        static BlockState snowCover(int x, int y, int z, boolean steep, boolean mountain, boolean drifts) {
             long S = TerrainDetail.SEED;
             if (mountain) {
                 double ice = TerrainDetail.noise(x/21.0, z/21.0, S+480) + .3*TerrainDetail.noise(x/7.0, z/7.0, S+481);
@@ -512,11 +563,19 @@ public record RegionalSurface(MaterialRule fallback, boolean mega, int divisor) 
                     if (streak > .45) return Blocks.PACKED_ICE.defaultBlockState();
                 }
             }
-            if (!steep && mountain && y >= 85) {
-                double powder = TerrainDetail.noise(x/12.0, z/12.0, S+482) + .3*TerrainDetail.noise(x/4.0, z/4.0, S+483);
-                if (powder > .60) return Blocks.POWDER_SNOW.defaultBlockState();
-            }
+            if (drifts && !steep && powder(x, z)) return Blocks.POWDER_SNOW.defaultBlockState();
             return pick(SNOW, x, y, z, 1);
+        }
+        /**
+         * Powder drifts: winding ribbons two or three blocks wide along a contour of broad noise,
+         * like vanilla's snowy slopes, on about half of the mountainsides. About 2.5% of drift ground.
+         */
+        static boolean powder(int x, int z) {
+            long S = TerrainDetail.SEED;
+            double field = TerrainDetail.noise(x/170.0, z/170.0, S+485);
+            if (field < 0) return false;
+            double n = TerrainDetail.noise(x/44.0, z/44.0, S+482) + .25*TerrainDetail.noise(x/11.0, z/11.0, S+483);
+            return Math.abs(n - .25) < .07*(.4 + .6*TerrainDetail.smooth(0, .5, field));
         }
         static BlockState cooledFlow(int x, int y, int z) { return pick(FLOW, x, y, z, 1); }
         static BlockState crater(int x, int y, int z) { return pick(CRATER, x, y, z, 1); }

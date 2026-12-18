@@ -39,6 +39,58 @@ def dump(base, name, value):
     path.write_text(json.dumps(value, indent=2) + '\n')
 
 
+def quicksand_texture():
+    """16x16 tileable PNG for sundered_sea:quicksand: dark wet sand with slow ripples."""
+    import math, zlib
+    def grain(x, y, salt):
+        h = (x * 374761393 + y * 668265263 + salt * 2147483647) & 0xffffffff
+        h = ((h ^ (h >> 13)) * 1274126177) & 0xffffffff
+        return ((h ^ (h >> 16)) & 0xffff) / 65535
+    tau, rows = 2 * math.pi, []
+    for y in range(16):
+        row = bytearray([0])
+        for x in range(16):
+            # Ripples periodic over the tile, bent by a slow wave so they read as flowing sand.
+            phase = tau * (x + y) / 8 + 1.3 * math.sin(tau * y / 16) + .9 * math.sin(tau * (x - y) / 16)
+            ripple = math.sin(phase)
+            shade = 1 + .07 * ripple + .09 * (grain(x, y, 1) - .5)
+            r, g, b = 166 * shade, 140 * shade, 95 * shade
+            if ripple > .82 and grain(x, y, 2) > .45: r, g, b = 196, 174, 124     # glints on the crests
+            if ripple < -.88 and grain(x, y, 3) > .55: r, g, b = 124, 99, 63      # water in the troughs
+            if grain(x, y, 4) > .955: r, g, b = 112, 90, 58                       # dark grains
+            row += bytes((max(0, min(255, round(v))) for v in (r, g, b))) + b'\xff'
+        rows.append(bytes(row))
+    def chunk(kind, data):
+        return struct.pack('>I', len(data)) + kind + data + struct.pack('>I', zlib.crc32(kind + data) & 0xffffffff)
+    return (b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', 16, 16, 8, 6, 0, 0, 0))
+            + chunk(b'IDAT', zlib.compress(b''.join(rows), 9)) + chunk(b'IEND', b''))
+
+
+def quicksand_resources(z, resources):
+    """Block, item, loot table and tool tag for sundered_sea:quicksand (sea.Quicksand)."""
+    dump(resources, 'assets/sundered_sea/blockstates/quicksand.json',
+         {'variants': {'': [{'model': 'sundered_sea:block/quicksand', 'y': r} if r else {'model': 'sundered_sea:block/quicksand'}
+                            for r in (0, 90, 180, 270)]}})
+    dump(resources, 'assets/sundered_sea/models/block/quicksand.json',
+         {'parent': 'minecraft:block/cube_all', 'textures': {'all': 'sundered_sea:block/quicksand'}})
+    dump(resources, 'assets/sundered_sea/items/quicksand.json',
+         {'model': {'type': 'minecraft:model', 'model': 'sundered_sea:block/quicksand'}})
+    texture = resources / 'assets/sundered_sea/textures/block/quicksand.png'
+    texture.parent.mkdir(parents=True, exist_ok=True)
+    texture.write_bytes(quicksand_texture())
+    # Silk touch keeps it; otherwise it dries out to sand. Built from the release's clay table
+    # so the loot format matches the game version.
+    table = json.loads(z.read('data/minecraft/loot_table/blocks/clay.json'))
+    alternatives = table['pools'][0]['entries'][0]['children']
+    assert [c['name'] for c in alternatives] == ['minecraft:clay', 'minecraft:clay_ball']
+    alternatives[0]['name'] = 'sundered_sea:quicksand'
+    alternatives[1]['name'] = 'minecraft:sand'
+    alternatives[1]['modifier'] = [m for m in alternatives[1].get('modifier', []) if m['type'] != 'minecraft:set_count']
+    table['random_sequence'] = 'sundered_sea:blocks/quicksand'
+    dump(resources, 'data/sundered_sea/loot_table/blocks/quicksand.json', table)
+    dump(resources, 'data/minecraft/tags/block/mineable/shovel.json', {'replace': False, 'values': ['sundered_sea:quicksand']})
+
+
 def prepare(game, resources):
     with zipfile.ZipFile(ROOT / 'world_data.npz') as z:
         heights, biomes, oceans = npy(z, 'S', '<f2'), npy(z, 'biome', '<i2'), npy(z, 'cls', '|i1')
@@ -291,13 +343,15 @@ def prepare(game, resources):
         dump(resources, 'data/minecraft/worldgen/structure_set/ocean_monuments.json', monuments)
         for biome, definition in biome_defs.items():
             dump(resources, f'data/minecraft/worldgen/biome/{biome}.json', definition)
+        quicksand_resources(z, resources)
         dump(resources, 'data/minecraft/tags/worldgen/world_preset/normal.json',
              {'replace':False,'values':['sundered_sea:'+name for name in preset_ids]})
         dump(resources, 'pack.mcmeta', {'pack':{'description':'The Sundered Sea for Java '+version['id'],
               'min_format':[version['pack_version']['data_major'],0],
               'max_format':[version['pack_version']['data_major'],version['pack_version']['data_minor']]}})
     dump(resources, 'assets/sundered_sea/lang/en_us.json',
-         {'generator.sundered_sea.'+key:value for key,value in labels.items()})
+         {**{'generator.sundered_sea.'+key:value for key,value in labels.items()}, 'block.sundered_sea.quicksand':'Quicksand'})
+    dump(resources, 'assets/sundered_sea/lang/uk_ua.json', {'block.sundered_sea.quicksand':'Сипучий пісок'})
     dump(resources, 'fabric.mod.json', {'schemaVersion':1,'id':'sundered_sea','version':'0.9.7',
          'name':'The Sundered Sea','description':'Authored continents, compact maps and native Minecraft caves.',
          'environment':'*','entrypoints':{'main':['sea.SunderedSea']},

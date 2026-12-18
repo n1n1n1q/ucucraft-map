@@ -16,5 +16,6 @@ public final class SunderedSea implements ModInitializer {
         VentFeature.register();
         TreeFeature.register();
         GiantTreeFeature.register(); PalmFeature.register(); WinterShoreFeature.register();
+        Quicksand.register();
     }
 }

@@ -17,6 +17,7 @@ final class WinterMapCheck {
         if (d == 1 && !mega) {
             foundation();
             powder();
+            quicksand();
         }
         int columns = 0;
         var peak = Landforms.PYRE;
@@ -74,15 +75,37 @@ final class WinterMapCheck {
     }
 
     private static void powder() {
-        int drifts = 0;
-        for (int x = 0; x < 256; x++) for (int z = 0; z < 256; z++) {
-            if (RegionalSurface.Mixes.snowCover(x,68,z,false,false).is(Blocks.POWDER_SNOW)
-                    || RegionalSurface.Mixes.snowCover(x,160,z,true,true).is(Blocks.POWDER_SNOW))
-                throw new AssertionError("Powder on low or steep terrain");
-            if (RegionalSurface.Mixes.snowCover(x,160,z,false,true).is(Blocks.POWDER_SNOW)) drifts++;
+        int drifts = 0, samples = 0;
+        for (int x = 0; x < 4096; x += 4) for (int z = 0; z < 4096; z += 4) {
+            if (RegionalSurface.Mixes.snowCover(x,68,z,false,false,false).is(Blocks.POWDER_SNOW)
+                    || RegionalSurface.Mixes.snowCover(x,160,z,false,true,false).is(Blocks.POWDER_SNOW)
+                    || RegionalSurface.Mixes.snowCover(x,160,z,true,true,true).is(Blocks.POWDER_SNOW))
+                throw new AssertionError("Powder off mountain drift ground or on steep terrain");
+            samples++;
+            if (RegionalSurface.Mixes.snowCover(x,160,z,false,true,true).is(Blocks.POWDER_SNOW)) drifts++;
         }
-        if (drifts < 100 || drifts > 6553) throw new AssertionError("Powder distribution "+drifts);
-        System.out.println("PASS: powder snow in "+drifts+"/65536 mountain samples");
+        if (drifts*200 < samples || drifts*20 > samples) throw new AssertionError("Powder distribution "+drifts+"/"+samples);
+        System.out.println("PASS: powder snow in "+drifts+"/"+samples+" mountain drift samples");
+    }
+
+    /** Quicksand only in deserts, savanna and swamps, sparse there, and pits more than a block deep. */
+    private static void quicksand() {
+        int pits = 0, deep = 0, hosts = 0;
+        for (int z = -12270; z < 12288; z += 24) for (int x = -16360; x < 24576; x += 24) {
+            if (MapLayout.weight(x,z,1) < 1 || MapLayout.baseHeight(x,z,false,1) < 63.5) continue;
+            int y = Math.round(MapLayout.height(x,z,false,1));
+            var biome = MapLayout.landBiome(x,z,false,1);
+            boolean host = Landforms.dryCountry(biome) || biome == MapClimate.LandBiome.SWAMP
+                || biome == MapClimate.LandBiome.MANGROVE_SWAMP;
+            if (host) hosts++;
+            if (!Quicksand.is(RegionalSurface.material(x,y,z,1,0.0,false,1))) continue;
+            if (!host) throw new AssertionError("Quicksand in "+biome+" at "+x+","+z);
+            pits++;
+            if (Quicksand.is(RegionalSurface.material(x,y-1,z,2,0.0,false,1))) deep++;
+        }
+        if (pits < 20 || pits*25 > hosts || deep == 0)
+            throw new AssertionError("Quicksand distribution "+pits+"/"+hosts+" deep "+deep);
+        System.out.println("PASS: quicksand in "+pits+"/"+hosts+" desert, savanna and swamp samples, "+deep+" deeper than a block");
     }
 
     private static void foundation() {
