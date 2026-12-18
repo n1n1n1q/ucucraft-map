@@ -1,12 +1,14 @@
 # UCUCraft plugin conventions
 
-These rules apply to the ten first-party Paper plugins. The BlockShips fork is the exception at the end. When a plugin breaks a rule on purpose, its README says so under **Messages**.
+These rules apply to the twelve first-party Paper plugins. The BlockShips fork is the exception at the end. When a plugin breaks a rule on purpose, its README says so under **Messages**.
 
 ## Names and versions
 
 | Plugin | `name` in the descriptor | Gradle project and jar | Command | Permission root | Placeholder id | Prefix |
 |---|---|---|---|---|---|---|
+| Auth | `UcucraftAuth` | `ucucraft-auth` | `/auth`, `/login` (`/l`), `/register` (`/reg`) | `ucucraft.auth` | | `[Auth]` Telegram blue `#2aabee` |
 | Countries | `Countries` | `ucucraft-countries` | `/country` (`/c`), `/path`, `/accept` | `ucucraft.countries` | `country` | `[Countries]` aqua, `[Eras]` gold, `[Paths]` light purple |
+| Farming | `UcucraftFarming` | `ucucraft-farming` | `/farm` | `ucucraft.farming` | | `[Farm]` wheat `#d9a441` |
 | Items | `UcucraftItems` | `ucucraft-items` | `/items` | `ucucraft.items` | | `[Items]` rose gold `#e8a598` |
 | Loot chests | `UcucraftLootChests` | `ucucraft-lootchests` | `/lootchest` (`/lc`) | `ucucraft.lootchests` | | `[Loot]` yellow |
 | Mobs | `UcucraftMobs` | `ucucraft-mobs` | `/mobs` | `ucucraft.mobs` | | `[Mobs]` red |
@@ -28,7 +30,7 @@ These rules apply to the ten first-party Paper plugins. The BlockShips fork is t
 - At most one short alias. Check it against vanilla, WorldEdit and EssentialsX first: `/weather`, `/damage`, `/time`, `/we` and `/item` are taken.
 - Admin subcommands live under the main command, never under a separate `<name>admin` command. Tab completion hides any subcommand the sender has no permission for.
 - Every main command has `help` (the default with no arguments, unless the plugin has a more useful default view) and `reload` (admin).
-- A second root command is allowed only as a shortcut for a frequent player action that also exists under the main command. Countries keeps `/path` (`/country path`) and `/accept` (`/country accept`).
+- A second root command is allowed only as a shortcut for a frequent player action that also exists under the main command. Countries keeps `/path` (`/country path`) and `/accept` (`/country accept`). Auth keeps `/login` (`/auth login`) and `/register` (`/auth register`).
 - Usage strings in the descriptor list the subcommands in the same order as `help`.
 
 ## Permissions

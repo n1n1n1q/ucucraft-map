@@ -1,6 +1,6 @@
 # UCUCraft repository map
 
-The Sundered Sea map uses Fabric world generation. The eleven first-party Paper gameplay and operations repos target Paper 26.4 build 61 (alpha) and Java 25. The map handoff describes Fabric servers on Minecraft 26.4. The BlockShips integration is a separate fork. Natural Resources enforces the growth design as a Paper plugin. Weather adds regional seasons and weather on top of its region data. Farming adds regional crops that grow with that weather. These checkouts contain no integration that loads the Paper plugins on the documented map servers. Links below assume the repos are siblings under one workspace.
+The Sundered Sea map uses Fabric world generation. The twelve first-party Paper gameplay and operations repos target Paper 26.4 build 61 (alpha) and Java 25. The map handoff describes Fabric servers on Minecraft 26.4. The BlockShips integration is a separate fork. Natural Resources enforces the growth design as a Paper plugin. Weather adds regional seasons and weather on top of its region data. Farming adds regional crops that grow with that weather. Auth handles registration and logins, with a mandatory Telegram link. These checkouts contain no integration that loads the Paper plugins on the documented map servers. Links below assume the repos are siblings under one workspace.
 
 For a shorter overview with links that work on GitHub, see the organization's [navigation page](https://github.com/ucucraft/.github/blob/main/NAVIGATION.md).
 
@@ -21,6 +21,7 @@ For proposed post-Iron trade gates, map-specific exports and shared reserve limi
 | Regional mob appearances, difficulty, BetterMob swarms or reward drops | **ucucraft-mobs** · [Regional variants](../ucucraft-mobs/REGIONAL_VARIANTS.md) and [difficulty and reward tables](../ucucraft-mobs/src/main/resources/config.yml), then the [implementation](../ucucraft-mobs/src/main/java/net/ucucraft/mobs). BetterMob and BetterModel are required. See the [Git build and model installation guide](../ucucraft-mobs/README.md). |
 | Scheduled events or Endstone Blight terrain conversion and restoration | **ucucraft-worldevents** · [Schedules and region settings](../ucucraft-worldevents/src/main/resources/config.yml), then the [Blight implementation and backups](../ucucraft-worldevents/src/main/java/net/ucucraft/worldevents/events/endstone). |
 | Server-wide combat rules, PvP whitelist, item limits or invisible-player voice behavior | **ucucraft-utils** · [Modules](../ucucraft-utils/src/main/java/com/ucucraft/utils/modules). Standalone Paper plugin with an optional Simple Voice Chat integration. |
+| Registration, logins, Telegram linking and approval, login modes or trusted IPs | **ucucraft-auth** · [Modes, setup and commands](../ucucraft-auth/README.md) and [test protocol](../ucucraft-auth/TEST_PROTOCOL.md). Standalone Paper plugin. Needs a Telegram bot of its own. |
 | Support tickets, staff permissions or Telegram notifications | **ucucraft-tickets** · [Setup and commands](../ucucraft-tickets/README.md). Standalone Paper plugin. |
 | Loot chests that refill after being looted | **ucucraft-lootchests** · [Behavior and commands](../ucucraft-lootchests/README.md) and [loot tables](../ucucraft-lootchests/src/main/resources/tables.yml). Standalone Paper plugin. |
 | Regional plant growth | **ucucraft-natural-resources** · [Rules, raster and status](../ucucraft-natural-resources/README.md) and [plant table](../ucucraft-natural-resources/src/main/resources/config.yml). The map owns the [growth design and resource geography](LIVING_RESOURCES_HANDOFF.md). Standalone Paper plugin. |
@@ -42,6 +43,7 @@ Read the row for the behavior being changed. The first column runs from the cons
 | Skills → Items | Items creates the `lockpick` and `blacksmith_hammer` with the string tag `ucucraftitems:item_id`. Skills reads the tag for theft and anvil reforging. Its Gradle build includes the sibling Items repo for the [BlacksmithAccess API](../ucucraft-items/src/main/java/net/ucucraft/items/api/BlacksmithAccess.java). |
 | Items → Skills | The hammer recipe checks the BlacksmithAccess service registered by Skills. Without a provider the hammer cannot be crafted. See the [forge guide](../ucucraft-skills/docs/blacksmith.md). |
 | Mobs → Weather and Natural Resources | WeatherApi.eventsAt supplies active local events. Weather marks eclipse reinforcements with `ucucraftweather:eclipse_mob`. ClimateMap supplies the authored region. Both services are optional. |
+| Auth ↔ Tickets | Both talk to Telegram bots by long polling, and Telegram lets only one program read a bot's updates. Each needs its own bot token. |
 | Farming → Items, Weather and Natural Resources | Every seed, harvest, dish and crop stage model is an Items item, looked up through ItemsApi. Weather supplies temperature, rain, fog and storms through WeatherApi, and Natural Resources supplies regions and belts through ClimateMap. Crop `regions` use the same region keys as Natural Resources. Farming's `ConfigTest` cross-checks its item IDs against the sibling Items config. |
 | Mobs → Items | Equipped rose gold is recognized through the Items item ID and scored between iron and diamond. |
 | Natural Resources → Map | The plugin bundles a raster baked from the worldgen jar (`MapLayout`, `TerrainMap`, `MapClimate`). Region indices follow `biome_keys` in [world_data_meta.json](world_data_meta.json), and belts follow the heat bands in `MapClimate`. Rebake with [bake.sh](../ucucraft-natural-resources/tools/bake.sh) when a worldgen release moves either. The committed raster is 0.9.6 third_mega. |
@@ -60,7 +62,7 @@ Countries also declares optional PlaceholderAPI, dynmap and Titles integrations.
 
 ## Plugin build context
 
-Each first-party Paper plugin has its own Gradle wrapper. The BlockShips fork uses Make and system Gradle. From the owning checkout use `sh gradlew build`. Look in `src/main/resources` for defaults and the plugin descriptor. Mobs, WorldEvents and Weather use `paper-plugin.yml`. The other eight use `plugin.yml`.
+Each first-party Paper plugin has its own Gradle wrapper. The BlockShips fork uses Make and system Gradle. From the owning checkout use `sh gradlew build`. Look in `src/main/resources` for defaults and the plugin descriptor. Mobs, WorldEvents and Weather use `paper-plugin.yml`. The other nine use `plugin.yml`.
 
 - Skills, Mobs, and WorldEvents compile against the sibling Countries 0.9.0 build. A standalone checkout can supply the matching `libs/ucucraft-countries-0.9.0.jar`.
 - Weather compiles against the sibling Natural Resources build for `ClimateMap`, or `libs/ucucraft-natural-resources-0.9.0.jar` in a standalone checkout. Mobs does the same for Weather (`libs/ucucraft-weather-0.9.0.jar`).
@@ -75,6 +77,7 @@ The set that runs together. Every first-party plugin stays on `0.9.x` until laun
 
 | Plugin | Descriptor name | Version | Jar | Command |
 |---|---|---|---|---|
+| Auth | `UcucraftAuth` | 0.9.0 | `ucucraft-auth-0.9.0.jar` | `/auth`, `/login`, `/register` |
 | Countries | `Countries` | 0.9.0 | `ucucraft-countries-0.9.0.jar` | `/country`, `/path`, `/accept` |
 | Items | `UcucraftItems` | 0.9.0 | `ucucraft-items-0.9.0.jar` | `/items` |
 | Farming | `UcucraftFarming` | 0.9.0 | `ucucraft-farming-0.9.0.jar` | `/farm` |
