@@ -9,7 +9,7 @@ These rules apply to the thirteen first-party Paper plugins. The BlockShips fork
 | Auth | `UcucraftAuth` | `ucucraft-auth` | `/auth`, `/login` (`/l`), `/register` (`/reg`) | `ucucraft.auth` | | `[Auth]` Telegram blue `#2aabee` |
 | Countries | `Countries` | `ucucraft-countries` | `/country` (`/c`), `/path`, `/accept` | `ucucraft.countries` | `country` | `[Countries]` aqua, `[Eras]` gold, `[Paths]` light purple |
 | Farming | `UcucraftFarming` | `ucucraft-farming` | `/farm` | `ucucraft.farming` | | `[Farm]` wheat `#d9a441` |
-| Fishing | `UcucraftFishing` | `ucucraft-fishing` | `/fish` | `ucucraft.fishing` | | `[Fishing]` sea green `#3fb8a0` |
+| Fishing | `UcucraftFishing` | `ucucraft-items` (`fishing/`) | `/fish` | `ucucraft.fishing` | | `[Fishing]` sea green `#3fb8a0` |
 | Items | `UcucraftItems` | `ucucraft-items` | `/items` | `ucucraft.items` | | `[Items]` rose gold `#e8a598` |
 | Loot chests | `UcucraftLootChests` | `ucucraft-lootchests` | `/lootchest` (`/lc`) | `ucucraft.lootchests` | | `[Loot]` yellow |
 | Mobs | `UcucraftMobs` | `ucucraft-mobs` | `/mobs` | `ucucraft.mobs` | | `[Mobs]` red |
